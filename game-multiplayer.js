@@ -50,16 +50,12 @@ const shareResultBtn = document.getElementById("shareResult");
 const rematchModal = document.getElementById("rematchModal");
 const rematchYesBtn = document.getElementById("rematchYes");
 const rematchNoBtn = document.getElementById("rematchNo");
-const confirmModal = document.getElementById("confirmModal");
-const confirmYesBtn = document.getElementById("confirmYes");
-const confirmNoBtn = document.getElementById("confirmNo");
 
 // Game State
 let gameBoard = Array(9).fill(null);
 let previousBoard = Array(9).fill(null);
 let gameActive = false;
 let isMyTurn = isHost;
-let latestTurn = null;
 let roomRef = null;
 let isLeavingGame = false;
 let winLineOverlay = null;
@@ -377,7 +373,13 @@ function triggerConfetti(iWon) {
  * @param {number} index - The cell index
  */
 function makeMove(index) {
-  if (!gameActive || !isMyTurn || gameBoard[index]) {
+  // No local turn check here on purpose: isMyTurn is display
+  // state and can go stale (a starter animation that finished
+  // after the last snapshot used to overwrite it). The
+  // transaction below reads the live room and aborts when it
+  // is not our turn, so the server is the authority on whose
+  // turn it is.
+  if (!gameActive || gameBoard[index]) {
     return;
   }
 
@@ -514,8 +516,7 @@ function listenToGameChanges() {
         previousBoard = gameBoard.map((cell) => cell);
 
         // Update game state
-        latestTurn = room.turn;
-        isMyTurn = latestTurn === myRole;
+        isMyTurn = room.turn === myRole;
         latestRematchRequest = room.rematchRequestedBy || null;
 
         // The opponent declined my rematch request: tell me, clear the
@@ -647,26 +648,22 @@ async function doReset() {
 }
 
 /**
- * Play Again now asks the opponent first. Tapping it sends a rematch
+ * Play Again asks the opponent first. Tapping it sends a rematch
  * request; the opponent gets a Yes/No prompt, and the board only
  * resets when they say yes. If the opponent already asked, the two
  * requests agree with each other and the reset runs right away.
+ *
+ * There is no "game in progress" prompt here any more. The
+ * opponent's Yes is the safeguard against an accidental wipe, so
+ * asking twice was pure friction, and the old check (board has
+ * moves) also fired after a finished game, when the game was
+ * plainly over.
  */
 async function resetGame() {
   try {
     // Tapping Play Again while waiting cancels my request.
     if (rematchPending) {
       cancelRematchRequest();
-      return;
-    }
-    // #36: Do not wipe a game in progress without asking. A game with no
-    // moves yet is not in progress, so Play Again there needs no prompt.
-    // The question is an in-page modal, not a system dialog: system
-    // dialogs are auto-dismissed by some browsers, which made Play Again
-    // look dead when the game was in progress.
-    const inProgress = gameBoard.some((cell) => cell !== null);
-    if (inProgress) {
-      if (confirmModal) confirmModal.classList.remove("hidden");
       return;
     }
     await requestRematch();
@@ -697,13 +694,6 @@ async function requestRematch() {
   }
 }
 
-if (confirmYesBtn) confirmYesBtn.addEventListener("click", () => {
-  if (confirmModal) confirmModal.classList.add("hidden");
-  requestRematch();
-});
-if (confirmNoBtn) confirmNoBtn.addEventListener("click", () => {
-  if (confirmModal) confirmModal.classList.add("hidden");
-});
 
 function cancelRematchRequest() {
   rematchPending = false;
@@ -811,7 +801,10 @@ function animateFirstPlayer(starter) {
         clearInterval(interval);
         if (player1Indicator) player1Indicator.classList.remove("randomizer-flash");
         if (player2Indicator) player2Indicator.classList.remove("randomizer-flash");
-        isMyTurn = latestTurn ? latestTurn === myRole : starter === myRole;
+        // The animation is purely visual: it never writes turn
+        // state. The listener owns isMyTurn, so the highlight
+        // settles on the real turn whatever order the snapshots
+        // arrived in.
         updateTurnHighlight();
         resolve(starter);
         return;
@@ -830,10 +823,10 @@ function animateFirstPlayer(starter) {
         clearInterval(interval);
         if (player1Indicator) player1Indicator.classList.remove("randomizer-flash");
         if (player2Indicator) player2Indicator.classList.remove("randomizer-flash");
-        // Settle on the freshest turn the listener has seen, not the
-        // starter captured when the animation began: the turn may have
-        // changed (a move, a Play Again) while it was running.
-        isMyTurn = latestTurn ? latestTurn === myRole : starter === myRole;
+        // Settle on the real turn the listener has set, not the
+        // starter captured when the animation began: the turn may
+        // have changed (a move, a Play Again) while it was running.
+        // The animation never writes isMyTurn itself.
         updateTurnHighlight();
         resolve(starter);
       }

@@ -560,8 +560,12 @@ function listenToGameChanges() {
  */
 async function resetGame() {
   try {
-    // #36: Do not wipe a game in progress without asking.
-    if (gameActive && !window.confirm("Game is still in progress. Start a new game?")) {
+    // #36: Do not wipe a game in progress without asking. A game with no
+    // moves yet is not in progress, so Play Again there needs no prompt.
+    // The old check asked even on an empty board, which made Play Again
+    // look dead: the prompt was the only thing happening.
+    const inProgress = gameBoard.some((cell) => cell !== null);
+    if (inProgress && !window.confirm("Game is still in progress. Start a new game?")) {
       return;
     }
     gameActive = false;
@@ -672,7 +676,6 @@ function animateFirstPlayer(forcedStarter) {
 
 function randomizeFirstPlayer(hostEmoji, guestEmoji, forcedStarter) {
   return new Promise((resolve) => {
-    randomizerContainer.textContent = "Deciding who starts...";
     randomizerContainer.style.color = "var(--info)";
 
     // Create emoji spans for animation
@@ -684,10 +687,17 @@ function randomizeFirstPlayer(hostEmoji, guestEmoji, forcedStarter) {
     guestSpan.textContent = guestEmoji;
     guestSpan.className = "randomizer-emoji";
 
-    // Clear container and add emojis
+    // Show the label AND the emojis. The old code set the label text and
+    // then cleared the container in the same tick, so the label was never
+    // visible and only the emoji pair flashed.
     randomizerContainer.innerHTML = '';
-    randomizerContainer.appendChild(hostSpan);
-    randomizerContainer.appendChild(guestSpan);
+    const label = document.createElement("div");
+    label.textContent = "Deciding who starts...";
+    randomizerContainer.appendChild(label);
+    const row = document.createElement("div");
+    row.appendChild(hostSpan);
+    row.appendChild(guestSpan);
+    randomizerContainer.appendChild(row);
 
     // Animation cycles count and interval
     let cycles = 6;

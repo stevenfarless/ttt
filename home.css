@@ -238,6 +238,7 @@ h1 {
   padding: 14px 20px;
   border: none;
   border-radius: 12px;
+  font-family: inherit;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;

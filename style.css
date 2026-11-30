@@ -479,6 +479,23 @@ button:disabled {
   transform: scale(1.03);
 }
 
+/* Rematch request prompt (online game) */
+.rematch-actions {
+  display: flex;
+  gap: 12px;
+  padding: 0 20px 20px;
+}
+.rematch-actions button {
+  flex: 1;
+}
+.rematch-no {
+  background: var(--secondary);
+  color: var(--light);
+}
+.rematch-no:hover {
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+}
+
 /* Score under each player indicator (#12) */
 .player-score {
   font-size: 1.25rem;

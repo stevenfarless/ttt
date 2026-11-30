@@ -47,6 +47,9 @@ const player1ScoreEl = document.getElementById("player1-score");
 const player2ScoreEl = document.getElementById("player2-score");
 const gameTimerEl = document.getElementById("game-timer");
 const shareResultBtn = document.getElementById("shareResult");
+const rematchModal = document.getElementById("rematchModal");
+const rematchYesBtn = document.getElementById("rematchYes");
+const rematchNoBtn = document.getElementById("rematchNo");
 
 // Game State
 let gameBoard = Array(9).fill(null);
@@ -61,6 +64,9 @@ let scores = { host: 0, guest: 0 };
 let gameStartTime = Date.now();
 let gameEndTime = null;
 let firstPlayerShown = false;
+let rematchPending = false;
+let latestRematchRequest = null;
+let declineNoticeUntil = 0;
 const hostEmoji = isHost ? mySymbol : opponentSymbol;
 const guestEmoji = isHost ? opponentSymbol : mySymbol;
 
@@ -507,6 +513,27 @@ function listenToGameChanges() {
         // Update game state
         latestTurn = room.turn;
         isMyTurn = latestTurn === myRole;
+        latestRematchRequest = room.rematchRequestedBy || null;
+
+        // The opponent declined my rematch request: tell me, clear the
+        // waiting state, and clear the flag so it does not reappear.
+        if (room.rematchDeclined && room.rematchDeclined !== myRole) {
+          declineNoticeUntil = Date.now() + 5000;
+          rematchPending = false;
+          updateRematchUI();
+          roomRef.update({ rematchDeclined: null }).catch(() => {});
+        }
+
+        // A request that is gone (accepted via a reset, or withdrawn)
+        // ends my wait.
+        if (rematchPending && !latestRematchRequest) {
+          rematchPending = false;
+          updateRematchUI();
+        }
+
+        // Show the prompt only when the opponent is asking me.
+        const opponentRole = myRole === "host" ? "guest" : "host";
+        if (rematchModal) rematchModal.classList.toggle("hidden", latestRematchRequest !== opponentRole);
         if (room.scores) {
           scores = { host: room.scores.host || 0, guest: room.scores.guest || 0 };
           updateScoreDisplay();
@@ -547,6 +574,14 @@ function listenToGameChanges() {
           if (shareResultBtn) shareResultBtn.style.display = "none";
           result.textContent = isMyTurn ? "Your turn" : "Opponent's turn";
         }
+
+        // A pending rematch request or a fresh decline overrides the
+        // turn text until it resolves.
+        if (rematchPending) {
+          result.textContent = "Waiting for opponent to accept a rematch…";
+        } else if (declineNoticeUntil > Date.now()) {
+          result.textContent = "Opponent declined a rematch";
+        }
       } catch (error) {
         console.error("[GAME] ❌ Error in listener:", error);
       }
@@ -558,18 +593,12 @@ function listenToGameChanges() {
 }
 
 /**
- * Resets the game state
+ * Performs the reset itself: randomize the starter, animate the
+ * indicators, and write the fresh board to Firebase. Only called once
+ * a rematch is agreed (or the opponent already asked too).
  */
-async function resetGame() {
+async function doReset() {
   try {
-    // #36: Do not wipe a game in progress without asking. A game with no
-    // moves yet is not in progress, so Play Again there needs no prompt.
-    // The old check asked even on an empty board, which made Play Again
-    // look dead: the prompt was the only thing happening.
-    const inProgress = gameBoard.some((cell) => cell !== null);
-    if (inProgress && !window.confirm("Game is still in progress. Start a new game?")) {
-      return;
-    }
     gameActive = false;
     // Remove win line overlay
     if (winLineOverlay) {
@@ -590,6 +619,8 @@ async function resetGame() {
       turn: starter,
       winner: null,
       winningLine: null,
+      rematchRequestedBy: null,
+      rematchDeclined: null,
       lastUpdated: firebase.database.ServerValue.TIMESTAMP,
     });
     gameBoard = Array(9).fill(null);
@@ -599,8 +630,10 @@ async function resetGame() {
     gameStartTime = Date.now();
     gameEndTime = null;
     firstPlayerShown = true;
+    rematchPending = false;
     updateBoard();
     updateTurnHighlight();
+    updateRematchUI();
     updateTimerDisplay();
     if (result) result.textContent = isMyTurn ? "Your turn" : "Opponent's turn";
     if (shareResultBtn) shareResultBtn.style.display = "none";
@@ -609,6 +642,70 @@ async function resetGame() {
     gameActive = true;
   }
 }
+
+/**
+ * Play Again now asks the opponent first. Tapping it sends a rematch
+ * request; the opponent gets a Yes/No prompt, and the board only
+ * resets when they say yes. If the opponent already asked, the two
+ * requests agree with each other and the reset runs right away.
+ */
+async function resetGame() {
+  try {
+    // Tapping Play Again while waiting cancels my request.
+    if (rematchPending) {
+      cancelRematchRequest();
+      return;
+    }
+    // #36: Do not wipe a game in progress without asking. A game with no
+    // moves yet is not in progress, so Play Again there needs no prompt.
+    const inProgress = gameBoard.some((cell) => cell !== null);
+    if (inProgress && !window.confirm("Game is still in progress. Start a new game?")) {
+      return;
+    }
+    const opponentRole = myRole === "host" ? "guest" : "host";
+    if (latestRematchRequest === opponentRole) {
+      await doReset();
+      return;
+    }
+    rematchPending = true;
+    updateRematchUI();
+    await roomRef.update({
+      rematchRequestedBy: myRole,
+      lastUpdated: firebase.database.ServerValue.TIMESTAMP,
+    });
+  } catch (error) {
+    console.error("[GAME] ❌ Rematch request error:", error);
+    rematchPending = false;
+    updateRematchUI();
+  }
+}
+
+function cancelRematchRequest() {
+  rematchPending = false;
+  updateRematchUI();
+  if (roomRef) {
+    roomRef.update({ rematchRequestedBy: null }).catch(() => {});
+  }
+}
+
+function updateRematchUI() {
+  if (resetButton) resetButton.textContent = rematchPending ? "Cancel" : "Play Again";
+}
+
+if (rematchYesBtn) rematchYesBtn.addEventListener("click", () => {
+  if (rematchModal) rematchModal.classList.add("hidden");
+  doReset();
+});
+if (rematchNoBtn) rematchNoBtn.addEventListener("click", () => {
+  if (rematchModal) rematchModal.classList.add("hidden");
+  if (roomRef) {
+    roomRef.update({
+      rematchRequestedBy: null,
+      rematchDeclined: myRole,
+      lastUpdated: firebase.database.ServerValue.TIMESTAMP,
+    }).catch(() => {});
+  }
+});
 
 /**
  * Navigates back to menu and notifies opponent

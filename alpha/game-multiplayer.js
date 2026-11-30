@@ -677,15 +677,23 @@ updateTurnHighlight();
 // "Starts first" element, so the board fits on a phone screen.
 function animateFirstPlayer(starter) {
   return new Promise((resolve) => {
-    let cycles = 6;
+    let cycles = 8;
     let current = 0;
     const interval = setInterval(() => {
       const showHost = current % 2 === 0;
-      if (player1Indicator) player1Indicator.classList.toggle("active", showHost);
-      if (player2Indicator) player2Indicator.classList.toggle("active", !showHost);
+      if (player1Indicator) {
+        player1Indicator.classList.toggle("randomizer-flash", showHost);
+        player1Indicator.classList.toggle("active", showHost);
+      }
+      if (player2Indicator) {
+        player2Indicator.classList.toggle("randomizer-flash", !showHost);
+        player2Indicator.classList.toggle("active", !showHost);
+      }
       current++;
       if (current >= cycles) {
         clearInterval(interval);
+        if (player1Indicator) player1Indicator.classList.remove("randomizer-flash");
+        if (player2Indicator) player2Indicator.classList.remove("randomizer-flash");
         isMyTurn = starter === myRole;
         updateTurnHighlight();
         resolve(starter);

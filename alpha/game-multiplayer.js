@@ -53,6 +53,7 @@ let gameBoard = Array(9).fill(null);
 let previousBoard = Array(9).fill(null);
 let gameActive = false;
 let isMyTurn = isHost;
+let latestTurn = null;
 let roomRef = null;
 let isLeavingGame = false;
 let winLineOverlay = null;
@@ -504,7 +505,8 @@ function listenToGameChanges() {
         previousBoard = gameBoard.map((cell) => cell);
 
         // Update game state
-        isMyTurn = room.turn === myRole;
+        latestTurn = room.turn;
+        isMyTurn = latestTurn === myRole;
         if (room.scores) {
           scores = { host: room.scores.host || 0, guest: room.scores.guest || 0 };
           updateScoreDisplay();
@@ -680,6 +682,18 @@ function animateFirstPlayer(starter) {
     let cycles = 8;
     let current = 0;
     const interval = setInterval(() => {
+      // A move landed while the animation was still running (e.g. the
+      // opponent moved fast after joining): stop flashing at once and
+      // fall back to the real turn, instead of overwriting it later.
+      if (gameBoard.some((cell) => cell !== null)) {
+        clearInterval(interval);
+        if (player1Indicator) player1Indicator.classList.remove("randomizer-flash");
+        if (player2Indicator) player2Indicator.classList.remove("randomizer-flash");
+        isMyTurn = latestTurn ? latestTurn === myRole : starter === myRole;
+        updateTurnHighlight();
+        resolve(starter);
+        return;
+      }
       const showHost = current % 2 === 0;
       if (player1Indicator) {
         player1Indicator.classList.toggle("randomizer-flash", showHost);
@@ -694,7 +708,10 @@ function animateFirstPlayer(starter) {
         clearInterval(interval);
         if (player1Indicator) player1Indicator.classList.remove("randomizer-flash");
         if (player2Indicator) player2Indicator.classList.remove("randomizer-flash");
-        isMyTurn = starter === myRole;
+        // Settle on the freshest turn the listener has seen, not the
+        // starter captured when the animation began: the turn may have
+        // changed (a move, a Play Again) while it was running.
+        isMyTurn = latestTurn ? latestTurn === myRole : starter === myRole;
         updateTurnHighlight();
         resolve(starter);
       }

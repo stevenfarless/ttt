@@ -480,12 +480,14 @@ button:disabled {
 }
 
 /* Rematch request prompt (online game) */
-.rematch-actions {
+.rematch-actions,
+.confirm-actions {
   display: flex;
   gap: 12px;
   padding: 0 20px 20px;
 }
-.rematch-actions button {
+.rematch-actions button,
+.confirm-actions button {
   flex: 1;
 }
 .rematch-no {

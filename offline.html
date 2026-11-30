@@ -6,7 +6,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tic Tac Toe - Offline</title>
-  <link rel="stylesheet" href="style.css?v=2.4.3">
+  <link rel="stylesheet" href="style.css?v=2.4.4">
 </head>
 
 <body>
@@ -49,6 +49,20 @@
       </div>
     </div>
 
+    <!-- Mid-game Play Again confirmation (in-page, not a system dialog) -->
+    <div id="confirmModal" class="emoji-modal hidden">
+      <div class="emoji-modal-content">
+        <div class="emoji-modal-header">
+          <h2>Start a new game?</h2>
+        </div>
+        <p style="padding: 0 20px; text-align:center;">Game is still in progress. Start a new game?</p>
+        <div class="confirm-actions">
+          <button id="confirmYes" type="button">Yes</button>
+          <button id="confirmNo" class="rematch-no" type="button">No</button>
+        </div>
+      </div>
+    </div>
+
     <div id="board">
       <div class="cell"></div>
       <div class="cell"></div>
@@ -69,7 +83,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <script src="offline.js?v=2.4.3"></script>
+  <script src="offline.js?v=2.4.4"></script>
 </body>
 
 </html>

@@ -74,6 +74,10 @@
         cell.style.color = "";
       }
     });
+    // The active highlight CSS is keyed on data-player, so set it here;
+    // without it the active class has no visible effect.
+    if (player1El) player1El.setAttribute("data-player", currentPlayer === 1 ? "self" : "opponent");
+    if (player2El) player2El.setAttribute("data-player", currentPlayer === 2 ? "self" : "opponent");
     if (player1El) player1El.classList.toggle("active", gameActive && currentPlayer === 1);
     if (player2El) player2El.classList.toggle("active", gameActive && currentPlayer === 2);
     if (player1ScoreEl) player1ScoreEl.textContent = scores[1];

@@ -19,15 +19,44 @@
         <span id="offline-player1-emoji">❌</span>
         <div class="player-label">Player 1</div>
         <div class="player-score" id="offline-player1-score">0</div>
+        <button id="offline-player1-choose" class="offline-emoji-btn" type="button">Change emoji</button>
       </div>
       <div class="player-indicator" id="offline-player2">
         <span id="offline-player2-emoji">⭕</span>
         <div class="player-label">Player 2</div>
         <div class="player-score" id="offline-player2-score">0</div>
+        <button id="offline-player2-choose" class="offline-emoji-btn" type="button">Change emoji</button>
       </div>
     </div>
 
+    <div id="offline-randomizer" aria-live="polite" aria-atomic="true"
+      style="margin-bottom: 1rem; text-align: center; font-size: 1.25rem; min-height: 2rem; color: var(--info);">
+    </div>
+
     <div id="game-timer" aria-live="off">0:00</div>
+
+    <div id="offline-emoji-modal" class="emoji-modal hidden">
+      <div class="emoji-modal-content">
+        <div class="emoji-modal-header">
+          <h2>Choose an emoji 😀</h2>
+          <button id="offline-close-emoji-modal" class="close-btn" type="button">✕</button>
+        </div>
+        <div id="offline-emoji-picker" class="emoji-picker"></div>
+        <div class="custom-emoji-section">
+          <label for="offline-custom-emoji-input" class="custom-emoji-label">
+            Or use your own emoji:
+          </label>
+          <div class="custom-emoji-input-wrapper">
+            <input type="text" id="offline-custom-emoji-input" class="custom-emoji-input" placeholder="Paste emoji here..."
+              maxlength="10" autocomplete="off" spellcheck="false" />
+            <button id="offline-use-custom-emoji" class="use-custom-btn" type="button">
+              ✓ Use
+            </button>
+          </div>
+          <p id="offline-custom-emoji-hint" class="custom-emoji-hint">Paste a single emoji character</p>
+        </div>
+      </div>
+    </div>
 
     <div id="board">
       <div class="cell"></div>

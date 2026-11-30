@@ -471,36 +471,6 @@ button:disabled {
     filter: grayscale(1) brightness(0.7);
   }
 }
-
-@keyframes flashEmoji {
-
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 0.3;
-    transform: scale(1.3);
-  }
-}
-
-.randomizer-emoji {
-  display: inline-block;
-  margin: 0 10px;
-  animation: flashEmoji 0.8s ease-in-out infinite;
-  font-size: 2.5rem;
-  cursor: default;
-  user-select: none;
-}
-
-.randomizer-selected {
-  color: var(--success);
-  font-weight: bold;
-  animation: none;
-  transform: scale(1.5);
-}
 /* Score under each player indicator (#12) */
 .player-score {
   font-size: 1.25rem;
@@ -661,14 +631,4 @@ button:disabled {
   font-size: 0.8rem;
   color: var(--info);
   min-height: 18px;
-}
-
-/* Game timer (#26) */
-#game-timer {
-  text-align: center;
-  color: var(--info);
-  font-size: 1rem;
-  font-weight: 600;
-  margin-bottom: 1rem;
-  min-height: 1.5rem;
 }

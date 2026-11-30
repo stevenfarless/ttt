@@ -19,7 +19,6 @@
   var cells = document.querySelectorAll(".cell");
   var resultEl = document.getElementById("result");
   var timerEl = document.getElementById("game-timer");
-  var randomizerEl = document.getElementById("offline-randomizer");
   var player1El = document.getElementById("offline-player1");
   var player2El = document.getElementById("offline-player2");
   var player1EmojiEl = document.getElementById("offline-player1-emoji");
@@ -88,46 +87,23 @@
     updateTimer();
   }
 
-  // First-player randomizer: flashes both emojis, then shows the starter.
+  // First-player randomizer: the player indicators alternate the active
+  // highlight a few times, then settle on the starter. No separate
+  // "Starts first" element.
   function runRandomizer() {
     return new Promise(function (resolve) {
       gameActive = false;
       updateDisplay();
-      if (!randomizerEl) {
-        currentPlayer = Math.random() < 0.5 ? 1 : 2;
-        gameActive = true;
-        resolve(currentPlayer);
-        return;
-      }
-      var hostSpan = document.createElement("span");
-      hostSpan.textContent = player1Emoji;
-      hostSpan.className = "randomizer-emoji";
-      var guestSpan = document.createElement("span");
-      guestSpan.textContent = player2Emoji;
-      guestSpan.className = "randomizer-emoji";
-      randomizerEl.innerHTML = "";
-      var label = document.createElement("div");
-      label.textContent = "Deciding who starts...";
-      randomizerEl.appendChild(label);
-      var row = document.createElement("div");
-      row.appendChild(hostSpan);
-      row.appendChild(guestSpan);
-      randomizerEl.appendChild(row);
       var cycles = 6;
       var current = 0;
       var interval = setInterval(function () {
-        hostSpan.style.opacity = current % 2 === 0 ? "1" : "0.3";
-        guestSpan.style.opacity = current % 2 === 1 ? "1" : "0.3";
+        var showPlayer1 = current % 2 === 0;
+        if (player1El) player1El.classList.toggle("active", showPlayer1);
+        if (player2El) player2El.classList.toggle("active", !showPlayer1);
         current++;
         if (current >= cycles) {
           clearInterval(interval);
           currentPlayer = Math.random() < 0.5 ? 1 : 2;
-          randomizerEl.innerHTML = "";
-          var winnerSpan = document.createElement("span");
-          winnerSpan.textContent = currentPlayer === 1 ? player1Emoji : player2Emoji;
-          winnerSpan.className = "randomizer-emoji randomizer-selected";
-          randomizerEl.appendChild(document.createTextNode("Starts first: "));
-          randomizerEl.appendChild(winnerSpan);
           gameActive = true;
           gameStartTime = Date.now();
           gameEndTime = null;

@@ -43,6 +43,10 @@ const result = document.getElementById("result");
 const resetButton = document.getElementById("reset");
 const backToMenuBtn = document.getElementById("backToMenu");
 const board = document.getElementById("board");
+const player1ScoreEl = document.getElementById("player1-score");
+const player2ScoreEl = document.getElementById("player2-score");
+const gameTimerEl = document.getElementById("game-timer");
+const shareResultBtn = document.getElementById("shareResult");
 
 // Game State
 let gameBoard = Array(9).fill(null);
@@ -52,6 +56,73 @@ let isMyTurn = isHost;
 let roomRef = null;
 let isLeavingGame = false;
 let winLineOverlay = null;
+let scores = { host: 0, guest: 0 };
+let gameStartTime = Date.now();
+let gameEndTime = null;
+let firstPlayerShown = false;
+const hostEmoji = isHost ? mySymbol : opponentSymbol;
+const guestEmoji = isHost ? opponentSymbol : mySymbol;
+
+function formatDuration(ms) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return minutes + ":" + String(seconds).padStart(2, "0");
+}
+
+function updateScoreDisplay() {
+  const myScore = scores[myRole] || 0;
+  const oppScore = scores[myRole === "host" ? "guest" : "host"] || 0;
+  if (player1ScoreEl) player1ScoreEl.textContent = myScore;
+  if (player2ScoreEl) player2ScoreEl.textContent = oppScore;
+}
+
+function updateTimerDisplay() {
+  if (!gameTimerEl) return;
+  const end = gameEndTime || Date.now();
+  gameTimerEl.textContent = formatDuration(end - gameStartTime);
+}
+setInterval(updateTimerDisplay, 1000);
+updateScoreDisplay();
+updateTimerDisplay();
+
+function boardEmojiGrid() {
+  return [0, 1, 2].map((row) => {
+    return [0, 1, 2].map((col) => {
+      const role = gameBoard[row * 3 + col];
+      if (role === "host") return hostEmoji;
+      if (role === "guest") return guestEmoji;
+      return "⬜";
+    }).join("");
+  }).join("\n");
+}
+
+async function shareGameResult() {
+  if (!shareResultBtn) return;
+  const outcome = result ? result.textContent : "";
+  const homeLink = window.location.origin + window.location.pathname.replace("game.html", "");
+  const text = "Tic Tac Toe\n" + outcome + "\n" + boardEmojiGrid() + "\nScore: You " + (scores[myRole] || 0) + " - " + (scores[myRole === "host" ? "guest" : "host"] || 0) + " Opponent\nGame time: " + formatDuration((gameEndTime || Date.now()) - gameStartTime) + "\nPlay at " + homeLink;
+  const originalText = shareResultBtn.textContent;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Tic Tac Toe result", text });
+      shareResultBtn.textContent = "✓ Shared!";
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      shareResultBtn.textContent = "✓ Copied!";
+    } else {
+      shareResultBtn.textContent = "Sharing is not available here";
+    }
+  } catch (error) {
+    if (error && error.name !== "AbortError") {
+      console.error("[GAME] Share result failed:", error);
+      shareResultBtn.textContent = "❌ Share failed";
+    }
+  }
+  setTimeout(() => { shareResultBtn.textContent = originalText; }, 2000);
+}
+if (shareResultBtn) shareResultBtn.addEventListener("click", shareGameResult);
+
 
 // Set player emojis
 if (player1Emoji) {
@@ -337,6 +408,12 @@ function makeMove(index) {
         if (winResult) {
           room.winner = winResult.winner;
           room.winningLine = winResult.winningLine;
+          // #12: Increment the winner's score once, here in the move
+          // transaction, so both clients cannot double-count it.
+          if (winResult.winner === "host" || winResult.winner === "guest") {
+            if (!room.scores) room.scores = { host: 0, guest: 0 };
+            room.scores[winResult.winner] = (room.scores[winResult.winner] || 0) + 1;
+          }
         }
 
         return room;
@@ -348,6 +425,9 @@ function makeMove(index) {
     (error, committed, snapshot) => {
       if (error) {
         console.error("[GAME] ❌ Transaction failed:", error);
+      } else if (committed && roomRef) {
+        // #16: Keep lastUpdated fresh on every committed move.
+        roomRef.update({ lastUpdated: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
       }
     }
   );
@@ -386,6 +466,9 @@ function listenToGameChanges() {
             isLeavingGame = true;
             roomRef.off("value");
             alert("Your opponent quit the game.");
+            // #15: The player who is told the opponent left deletes the
+            // room, so finished rooms do not linger in Firebase.
+            roomRef.remove().catch(() => {});
             sessionStorage.clear();
             window.location.href = "index.html";
           }
@@ -410,23 +493,46 @@ function listenToGameChanges() {
           }
         }
 
+        // A fresh board after a game had moves means the other player hit
+        // Play Again: restart the timer on this client too.
+        if (gameBoard.every((cell) => cell === null) && previousBoard.some((cell) => cell !== null) && !room.winner) {
+          gameStartTime = Date.now();
+          gameEndTime = null;
+        }
+
         // Update previousBoard for next comparison
         previousBoard = gameBoard.map((cell) => cell);
 
         // Update game state
         isMyTurn = room.turn === myRole;
+        if (room.scores) {
+          scores = { host: room.scores.host || 0, guest: room.scores.guest || 0 };
+          updateScoreDisplay();
+        }
         updateBoard();
         updateTurnHighlight();
+
+        // #29: Show the first-player animation once, for the starter the
+        // room already recorded, on a fresh board.
+        if (!firstPlayerShown && !room.winner && gameBoard.every((cell) => cell === null)) {
+          firstPlayerShown = true;
+          animateFirstPlayer(room.turn);
+        }
 
         // Check for winner
         if (room.winner) {
           gameActive = false;
+          if (gameEndTime === null) {
+            gameEndTime = Date.now();
+            updateTimerDisplay();
+          }
+          if (shareResultBtn) shareResultBtn.style.display = "";
 
           if (room.winner === "draw") {
-            result.textContent = "It's a draw!";
+            result.textContent = "It's a draw! (" + formatDuration(gameEndTime - gameStartTime) + ")";
           } else {
             const iWon = room.winner === myRole;
-            result.textContent = iWon ? "You win! 🎉" : "You lose";
+            result.textContent = (iWon ? "You win! 🎉" : "You lose") + " (" + formatDuration(gameEndTime - gameStartTime) + ")";
 
             // ✅ NEW: Draw win line and trigger confetti
             if (room.winningLine) {
@@ -436,6 +542,7 @@ function listenToGameChanges() {
           }
         } else {
           gameActive = true;
+          if (shareResultBtn) shareResultBtn.style.display = "none";
           result.textContent = isMyTurn ? "Your turn" : "Opponent's turn";
         }
       } catch (error) {
@@ -451,29 +558,46 @@ function listenToGameChanges() {
 /**
  * Resets the game state
  */
-function resetGame() {
+async function resetGame() {
   try {
+    // #36: Do not wipe a game in progress without asking.
+    if (gameActive && !window.confirm("Game is still in progress. Start a new game?")) {
+      return;
+    }
+    gameActive = false;
     // Remove win line overlay
     if (winLineOverlay) {
       winLineOverlay.remove();
       winLineOverlay = null;
     }
-
+    // #37 / #29: Randomize who starts the new game, with the animation.
+    // The animation resolves to the chosen role ("host" or "guest").
+    const starter = await randomizeFirstPlayer(hostEmoji, guestEmoji);
     const emptyBoard = Object.fromEntries(
       Array.from({ length: 9 }, (_, i) => [i, null])
     );
-    roomRef.update({
+    await roomRef.update({
       board: emptyBoard,
-      turn: "host",
+      turn: starter,
       winner: null,
       winningLine: null,
+      lastUpdated: firebase.database.ServerValue.TIMESTAMP,
     });
     gameBoard = Array(9).fill(null);
     previousBoard = Array(9).fill(null);
-    isMyTurn = isHost;
+    isMyTurn = starter === myRole;
     gameActive = true;
+    gameStartTime = Date.now();
+    gameEndTime = null;
+    firstPlayerShown = true;
+    updateBoard();
+    updateTurnHighlight();
+    updateTimerDisplay();
+    if (result) result.textContent = isMyTurn ? "Your turn" : "Opponent's turn";
+    if (shareResultBtn) shareResultBtn.style.display = "none";
   } catch (error) {
     console.error("[GAME] ❌ Reset error:", error);
+    gameActive = true;
   }
 }
 
@@ -496,11 +620,14 @@ function goBackToMenu() {
     roomRef
       .update({
         playerLeftRequested: true,
+        lastUpdated: firebase.database.ServerValue.TIMESTAMP,
       })
       .then(() => {
         sessionStorage.clear();
-        // Give opponent time to see notification before we completely leave
+        // Give opponent time to see notification before we completely leave,
+        // then remove the room so it does not linger (#15).
         setTimeout(() => {
+          roomRef.remove().catch(() => {});
           window.location.href = "index.html";
         }, 500);
       })
@@ -539,7 +666,11 @@ updateTurnHighlight();
 
 const randomizerContainer = document.getElementById("randomizer-container");
 
-function randomizeFirstPlayer(hostEmoji, guestEmoji) {
+function animateFirstPlayer(forcedStarter) {
+  return randomizeFirstPlayer(hostEmoji, guestEmoji, forcedStarter);
+}
+
+function randomizeFirstPlayer(hostEmoji, guestEmoji, forcedStarter) {
   return new Promise((resolve) => {
     randomizerContainer.textContent = "Deciding who starts...";
     randomizerContainer.style.color = "var(--info)";
@@ -572,8 +703,9 @@ function randomizeFirstPlayer(hostEmoji, guestEmoji) {
       if (current >= cycles) {
         clearInterval(interval);
 
-        // Randomly select starter
-        activeEmoji = Math.random() < 0.5 ? "host" : "guest";
+        // Randomly select starter, unless the caller forced one (the
+        // starter already recorded in Firebase for a fresh game).
+        activeEmoji = forcedStarter || (Math.random() < 0.5 ? "host" : "guest");
         randomizerContainer.innerHTML = '';
 
         // Show final result with highlight

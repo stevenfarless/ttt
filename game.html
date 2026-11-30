@@ -17,16 +17,20 @@
       <div class="player-indicator">
         <span id="player1-emoji">❌</span>
         <div class="player-label">You</div>
+        <div class="player-score" id="player1-score">0</div>
       </div>
       <div class="player-indicator">
         <span id="player2-emoji">⭕</span>
         <div class="player-label">Opponent</div>
+        <div class="player-score" id="player2-score">0</div>
       </div>
-      <div id="randomizer-container" aria-live="polite" aria-atomic="true"
-        style="margin-bottom: 1rem; text-align: center; font-size: 1.25rem; min-height: 2rem; color: var(--info);">
-      </div>
-
     </div>
+
+    <div id="randomizer-container" aria-live="polite" aria-atomic="true"
+      style="margin-bottom: 1rem; text-align: center; font-size: 1.25rem; min-height: 2rem; color: var(--info);">
+    </div>
+
+    <div id="game-timer" aria-live="off">0:00</div>
 
     <!-- Game board container with 9 cells representing the Tic Tac Toe grid -->
     <div id="board">
@@ -46,6 +50,7 @@
     <div id="result"></div>
     <div id="button-container">
       <button id="reset">Play Again</button>
+      <button id="shareResult" style="display:none">Share Result</button>
       <button id="backToMenu">Back to Menu</button>
     </div>
   </div>

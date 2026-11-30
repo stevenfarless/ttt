@@ -574,9 +574,12 @@ async function resetGame() {
       winLineOverlay.remove();
       winLineOverlay = null;
     }
-    // #37 / #29: Randomize who starts the new game, with the animation.
-    // The animation resolves to the chosen role ("host" or "guest").
-    const starter = await randomizeFirstPlayer(hostEmoji, guestEmoji);
+    // #37 / #29: Randomize who starts the new game. Pick the starter,
+    // then animate the player indicators back and forth, ending on the
+    // starter. There is no separate "Starts first" element: the starter
+    // is shown by the indicator highlight, which was already there.
+    const starter = Math.random() < 0.5 ? "host" : "guest";
+    await animateFirstPlayer(starter);
     const emptyBoard = Object.fromEntries(
       Array.from({ length: 9 }, (_, i) => [i, null])
     );
@@ -668,66 +671,24 @@ backToMenuBtn?.addEventListener("click", goBackToMenu);
 listenToGameChanges();
 updateTurnHighlight();
 
-const randomizerContainer = document.getElementById("randomizer-container");
-
-function animateFirstPlayer(forcedStarter) {
-  return randomizeFirstPlayer(hostEmoji, guestEmoji, forcedStarter);
-}
-
-function randomizeFirstPlayer(hostEmoji, guestEmoji, forcedStarter) {
+// The randomizer animation is the player indicators themselves:
+// they alternate the active highlight a few times, then settle on the
+// starter, which stays highlighted as the current player. No extra
+// "Starts first" element, so the board fits on a phone screen.
+function animateFirstPlayer(starter) {
   return new Promise((resolve) => {
-    randomizerContainer.style.color = "var(--info)";
-
-    // Create emoji spans for animation
-    const hostSpan = document.createElement("span");
-    hostSpan.textContent = hostEmoji;
-    hostSpan.className = "randomizer-emoji";
-
-    const guestSpan = document.createElement("span");
-    guestSpan.textContent = guestEmoji;
-    guestSpan.className = "randomizer-emoji";
-
-    // Show the label AND the emojis. The old code set the label text and
-    // then cleared the container in the same tick, so the label was never
-    // visible and only the emoji pair flashed.
-    randomizerContainer.innerHTML = '';
-    const label = document.createElement("div");
-    label.textContent = "Deciding who starts...";
-    randomizerContainer.appendChild(label);
-    const row = document.createElement("div");
-    row.appendChild(hostSpan);
-    row.appendChild(guestSpan);
-    randomizerContainer.appendChild(row);
-
-    // Animation cycles count and interval
     let cycles = 6;
     let current = 0;
-    let activeEmoji = null;
-
     const interval = setInterval(() => {
-      // Alternate highlighting host and guest emoji
-      hostSpan.style.opacity = current % 2 === 0 ? "1" : "0.3";
-      guestSpan.style.opacity = current % 2 === 1 ? "1" : "0.3";
+      const showHost = current % 2 === 0;
+      if (player1Indicator) player1Indicator.classList.toggle("active", showHost);
+      if (player2Indicator) player2Indicator.classList.toggle("active", !showHost);
       current++;
-
       if (current >= cycles) {
         clearInterval(interval);
-
-        // Randomly select starter, unless the caller forced one (the
-        // starter already recorded in Firebase for a fresh game).
-        activeEmoji = forcedStarter || (Math.random() < 0.5 ? "host" : "guest");
-        randomizerContainer.innerHTML = '';
-
-        // Show final result with highlight
-        const winnerSpan = document.createElement("span");
-        winnerSpan.textContent = activeEmoji === "host" ? hostEmoji : guestEmoji;
-        winnerSpan.className = "randomizer-emoji randomizer-selected";
-
-        randomizerContainer.appendChild(document.createTextNode("Starts first: "));
-        randomizerContainer.appendChild(winnerSpan);
-
-        // Resolve with selection result
-        resolve(activeEmoji);
+        isMyTurn = starter === myRole;
+        updateTurnHighlight();
+        resolve(starter);
       }
     }, 300);
   });

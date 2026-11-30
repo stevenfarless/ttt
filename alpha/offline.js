@@ -26,6 +26,9 @@
   var player1ScoreEl = document.getElementById("offline-player1-score");
   var player2ScoreEl = document.getElementById("offline-player2-score");
   var modal = document.getElementById("offline-emoji-modal");
+  var confirmModal = document.getElementById("confirmModal");
+  var confirmYesBtn = document.getElementById("confirmYes");
+  var confirmNoBtn = document.getElementById("confirmNo");
   var modalTitleEl = document.getElementById("offline-emoji-modal-title");
   var pickerEl = document.getElementById("offline-emoji-picker");
   var customInput = document.getElementById("offline-custom-emoji-input");
@@ -234,11 +237,30 @@
   }
 
   async function resetGame() {
-    if (gameActive && boardHasMoves() && !window.confirm("Game is still in progress. Start a new game?")) return;
+    // #36: Do not wipe a game in progress without asking. The question
+    // is an in-page modal, not a system dialog: system dialogs are
+    // auto-dismissed by some browsers, which made Play Again look dead
+    // when the game was in progress.
+    if (gameActive && boardHasMoves()) {
+      if (confirmModal) confirmModal.classList.remove("hidden");
+      return;
+    }
+    await doOfflineReset();
+  }
+
+  async function doOfflineReset() {
     board = Array(9).fill(null);
     updateDisplay();
     await runRandomizer();
   }
+
+  if (confirmYesBtn) confirmYesBtn.addEventListener("click", function () {
+    if (confirmModal) confirmModal.classList.add("hidden");
+    doOfflineReset();
+  });
+  if (confirmNoBtn) confirmNoBtn.addEventListener("click", function () {
+    if (confirmModal) confirmModal.classList.add("hidden");
+  });
 
   cells.forEach(function (cell, index) {
     cell.setAttribute("role", "button");

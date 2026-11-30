@@ -50,6 +50,9 @@ const shareResultBtn = document.getElementById("shareResult");
 const rematchModal = document.getElementById("rematchModal");
 const rematchYesBtn = document.getElementById("rematchYes");
 const rematchNoBtn = document.getElementById("rematchNo");
+const confirmModal = document.getElementById("confirmModal");
+const confirmYesBtn = document.getElementById("confirmYes");
+const confirmNoBtn = document.getElementById("confirmNo");
 
 // Game State
 let gameBoard = Array(9).fill(null);
@@ -658,10 +661,24 @@ async function resetGame() {
     }
     // #36: Do not wipe a game in progress without asking. A game with no
     // moves yet is not in progress, so Play Again there needs no prompt.
+    // The question is an in-page modal, not a system dialog: system
+    // dialogs are auto-dismissed by some browsers, which made Play Again
+    // look dead when the game was in progress.
     const inProgress = gameBoard.some((cell) => cell !== null);
-    if (inProgress && !window.confirm("Game is still in progress. Start a new game?")) {
+    if (inProgress) {
+      if (confirmModal) confirmModal.classList.remove("hidden");
       return;
     }
+    await requestRematch();
+  } catch (error) {
+    console.error("[GAME] ❌ Rematch request error:", error);
+    rematchPending = false;
+    updateRematchUI();
+  }
+}
+
+async function requestRematch() {
+  try {
     const opponentRole = myRole === "host" ? "guest" : "host";
     if (latestRematchRequest === opponentRole) {
       await doReset();
@@ -679,6 +696,14 @@ async function resetGame() {
     updateRematchUI();
   }
 }
+
+if (confirmYesBtn) confirmYesBtn.addEventListener("click", () => {
+  if (confirmModal) confirmModal.classList.add("hidden");
+  requestRematch();
+});
+if (confirmNoBtn) confirmNoBtn.addEventListener("click", () => {
+  if (confirmModal) confirmModal.classList.add("hidden");
+});
 
 function cancelRematchRequest() {
   rematchPending = false;

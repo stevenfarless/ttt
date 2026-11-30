@@ -471,6 +471,14 @@ button:disabled {
     filter: grayscale(1) brightness(0.7);
   }
 }
+/* Bright flash used by the first-player randomizer, so the alternating
+   highlight is unmistakable even at a glance */
+.player-indicator.randomizer-flash {
+  background: #565a73;
+  border: 2px solid var(--success);
+  transform: scale(1.03);
+}
+
 /* Score under each player indicator (#12) */
 .player-score {
   font-size: 1.25rem;

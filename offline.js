@@ -25,15 +25,14 @@
   var player2EmojiEl = document.getElementById("offline-player2-emoji");
   var player1ScoreEl = document.getElementById("offline-player1-score");
   var player2ScoreEl = document.getElementById("offline-player2-score");
-  var player1ChooseBtn = document.getElementById("offline-player1-choose");
-  var player2ChooseBtn = document.getElementById("offline-player2-choose");
   var modal = document.getElementById("offline-emoji-modal");
+  var modalTitleEl = document.getElementById("offline-emoji-modal-title");
   var pickerEl = document.getElementById("offline-emoji-picker");
   var customInput = document.getElementById("offline-custom-emoji-input");
   var useCustomBtn = document.getElementById("offline-use-custom-emoji");
   var hintEl = document.getElementById("offline-custom-emoji-hint");
-  var closeModalBtn = document.getElementById("offline-close-emoji-modal");
   var pickingPlayer = 1;
+  var setupDone = false;
 
   var board = Array(9).fill(null);
   var currentPlayer = 1;
@@ -79,30 +78,33 @@
     if (player2El) player2El.classList.toggle("active", gameActive && currentPlayer === 2);
     if (player1ScoreEl) player1ScoreEl.textContent = scores[1];
     if (player2ScoreEl) player2ScoreEl.textContent = scores[2];
-    // Emojis can only change before any move is made, otherwise pieces
-    // already on the board would change identity mid-game.
-    var canChange = !boardHasMoves();
-    if (player1ChooseBtn) player1ChooseBtn.disabled = !canChange;
-    if (player2ChooseBtn) player2ChooseBtn.disabled = !canChange;
     updateTimer();
   }
 
-  // First-player randomizer: the player indicators alternate the active
-  // highlight a few times, then settle on the starter. No separate
-  // "Starts first" element.
+  // First-player randomizer: the player indicators alternate a bright
+  // flash highlight a few times, then settle on the starter, who stays
+  // highlighted as the current player. No separate "Starts first" element.
   function runRandomizer() {
     return new Promise(function (resolve) {
       gameActive = false;
       updateDisplay();
-      var cycles = 6;
+      var cycles = 8;
       var current = 0;
       var interval = setInterval(function () {
         var showPlayer1 = current % 2 === 0;
-        if (player1El) player1El.classList.toggle("active", showPlayer1);
-        if (player2El) player2El.classList.toggle("active", !showPlayer1);
+        if (player1El) {
+          player1El.classList.toggle("randomizer-flash", showPlayer1);
+          player1El.classList.toggle("active", showPlayer1);
+        }
+        if (player2El) {
+          player2El.classList.toggle("randomizer-flash", !showPlayer1);
+          player2El.classList.toggle("active", !showPlayer1);
+        }
         current++;
         if (current >= cycles) {
           clearInterval(interval);
+          if (player1El) player1El.classList.remove("randomizer-flash");
+          if (player2El) player2El.classList.remove("randomizer-flash");
           currentPlayer = Math.random() < 0.5 ? 1 : 2;
           gameActive = true;
           gameStartTime = Date.now();
@@ -142,13 +144,22 @@
     }
     if (player1EmojiEl) player1EmojiEl.textContent = player1Emoji;
     if (player2EmojiEl) player2EmojiEl.textContent = player2Emoji;
-    closeModal();
     updateDisplay();
+    // Emojis are picked one after the other, before the game starts:
+    // after Player 1 picks, Player 2 picks, then the game starts.
+    if (pickingPlayer === 1) {
+      openModal(2);
+    } else {
+      setupDone = true;
+      closeModal();
+      runRandomizer();
+    }
     return true;
   }
 
   function openModal(player) {
     pickingPlayer = player;
+    if (modalTitleEl) modalTitleEl.textContent = "Player " + player + ": Choose an emoji 😀";
     if (hintEl) {
       hintEl.textContent = "Paste a single emoji character";
       hintEl.style.color = "var(--info)";
@@ -172,10 +183,8 @@
       pickerEl.appendChild(btn);
     });
   }
-  if (player1ChooseBtn) player1ChooseBtn.addEventListener("click", function () { openModal(1); });
-  if (player2ChooseBtn) player2ChooseBtn.addEventListener("click", function () { openModal(2); });
-  if (closeModalBtn) closeModalBtn.addEventListener("click", closeModal);
-  if (modal) modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+  // No close control during setup: both players must pick before the
+  // game starts, so the picker cannot be dismissed early.
   if (useCustomBtn) useCustomBtn.addEventListener("click", function () {
     var result = validateCustomEmoji(customInput ? customInput.value : "");
     if (!result.valid) {
@@ -247,5 +256,8 @@
   if (player1EmojiEl) player1EmojiEl.textContent = player1Emoji;
   if (player2EmojiEl) player2EmojiEl.textContent = player2Emoji;
   updateDisplay();
-  runRandomizer();
+  // Emoji selection comes first: Player 1 picks, then Player 2 picks,
+  // and only then does the randomizer start the game.
+  resultEl.textContent = "Player 1, choose your emoji";
+  openModal(1);
 })();

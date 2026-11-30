@@ -1,6 +1,6 @@
 // multiplayer.js
 
-import { firebaseConfig, clearStoredLogs, validateCustomEmoji } from "./utils.js";
+import { firebaseConfig, clearStoredLogs, validateCustomEmoji, generateRoomCode, validateRoomCode } from "./utils.js";
 
 // Wait for DOM to be fully loaded
 document.addEventListener("DOMContentLoaded", () => {
@@ -174,6 +174,11 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         await navigator.share(shareData);
         console.log('[SHARE] ✅ Share successful!');
+        if (shareLinkBtn) {
+          const originalText = shareLinkBtn.textContent;
+          shareLinkBtn.textContent = "✓ Shared!";
+          setTimeout(() => { shareLinkBtn.textContent = originalText; }, 2000);
+        }
         return true;
       } catch (error) {
         if (error.name === "AbortError") {
@@ -187,7 +192,13 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } else {
       console.log('[SHARE] Web Share API not available, falling back to copy');
-      return await copyInviteLink(roomCode);
+      const copied = await copyInviteLink(roomCode);
+      if (shareLinkBtn) {
+        const originalText = shareLinkBtn.textContent;
+        shareLinkBtn.textContent = copied ? "✓ Copied!" : "❌ Copy failed";
+        setTimeout(() => { shareLinkBtn.textContent = originalText; }, 2000);
+      }
+      return copied;
     }
   }
 
@@ -228,6 +239,82 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log('[SHARE] ✅ Share Link event listener attached');
   } else {
     console.error('[SHARE] ❌ shareLinkBtn not found!');
+  }
+
+  // #31: Copy room code button. Previously looked up but never wired up.
+  if (copyCodeBtn) {
+    copyCodeBtn.addEventListener('click', async () => {
+      const code = generatedRoomCode || (roomCodeDisplay ? roomCodeDisplay.textContent : "");
+      if (!code || code === "XXXX") {
+        if (createStatus) {
+          createStatus.textContent = "Create a game first to get a room code";
+          createStatus.style.color = "var(--danger)";
+        }
+        return;
+      }
+      if (!window.isSecureContext || !navigator.clipboard) {
+        if (createStatus) {
+          createStatus.textContent = "Copy needs HTTPS - the code is " + code;
+          createStatus.style.color = "var(--warning)";
+        }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(code);
+        const original = copyCodeBtn.innerHTML;
+        copyCodeBtn.textContent = "✓";
+        setTimeout(() => { copyCodeBtn.innerHTML = original; }, 2000);
+        if (createStatus) {
+          createStatus.textContent = "Room code copied!";
+          createStatus.style.color = "var(--success)";
+        }
+      } catch (error) {
+        console.error('[SHARE] ❌ Copy code failed:', error);
+        if (createStatus) {
+          createStatus.textContent = "Could not copy - the code is " + code;
+          createStatus.style.color = "var(--danger)";
+        }
+      }
+    });
+    console.log('[SHARE] ✅ Copy Code event listener attached');
+  }
+
+  // #32: Paste room code button. Previously looked up but never wired up.
+  if (pasteCodeBtn) {
+    pasteCodeBtn.addEventListener('click', async () => {
+      if (!navigator.clipboard || !navigator.clipboard.readText) {
+        if (joinStatus) {
+          joinStatus.textContent = "Clipboard paste is not available here - type the code instead";
+          joinStatus.style.color = "var(--danger)";
+        }
+        return;
+      }
+      try {
+        const text = (await navigator.clipboard.readText() || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (text.length === 4) {
+          if (roomCodeInput) {
+            roomCodeInput.value = text;
+            roomCodeInput.dispatchEvent(new Event("input"));
+          }
+          if (joinStatus) {
+            joinStatus.textContent = "Code pasted - tap Join Game";
+            joinStatus.style.color = "var(--success)";
+          }
+        } else {
+          if (joinStatus) {
+            joinStatus.textContent = "No 4-character room code found on the clipboard";
+            joinStatus.style.color = "var(--danger)";
+          }
+        }
+      } catch (error) {
+        console.error('[SHARE] ❌ Paste failed:', error);
+        if (joinStatus) {
+          joinStatus.textContent = "Clipboard access was blocked - type the code instead";
+          joinStatus.style.color = "var(--danger)";
+        }
+      }
+    });
+    console.log('[SHARE] ✅ Paste Code event listener attached');
   }
 
   // ============================================
@@ -375,6 +462,23 @@ document.addEventListener("DOMContentLoaded", () => {
   // Check for room code in URL on page load
   checkForRoomInURL();
 
+  // #15: Best-effort cleanup of stale rooms (older than 24 hours) when the
+  // home page loads. Rooms created before timestamps existed have no
+  // lastUpdated and are left alone by this sweep.
+  (async function cleanupStaleRooms() {
+    try {
+      const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+      const snapshot = await db.ref("rooms").orderByChild("lastUpdated").endAt(cutoff).limitToFirst(50).once("value");
+      const rooms = snapshot.val();
+      if (!rooms) return;
+      const removals = Object.keys(rooms).map((roomCode) => db.ref("rooms/" + roomCode).remove());
+      await Promise.all(removals);
+      console.log('[CLEANUP] Removed ' + removals.length + ' stale room(s)');
+    } catch (error) {
+      console.warn('[CLEANUP] Stale-room sweep skipped:', error);
+    }
+  })();
+
   // ============================================
   // EMOJI MODAL CONTROLS
   // ============================================
@@ -430,22 +534,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (joinRoomBtn) {
-    joinRoomBtn.addEventListener("click", (e) => {
-      if (!joinModule.classList.contains("hidden")) {
-        return;
-      }
-
-      joinModule.classList.remove("hidden");
-      createModule.classList.add("hidden");
-
-      createRoomBtn.disabled = false;
-      createStatus.textContent = "";
-
-      // Reset create button styling when joining
-      createRoomBtn.style.opacity = "1";
-    });
-  }
+  // #33: No separate reveal listener for Join Game. The join handler below
+  // reveals the module on the first click and only validates on a later
+  // click, so revealing it no longer flashes a validation error.
 
   // ============================================
   // CREATE GAME HANDLER
@@ -464,10 +555,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
       createRoomBtn.disabled = true;
 
-      const chars = "ABCDEFGHJKMNPQRSTUVWXYZ123456789";
-      let code = "";
-      for (let i = 0; i < 4; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      // #38: Check each generated code against Firebase first. A blind
+      // .set() would silently overwrite an active game on a collision.
+      let code = null;
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const candidate = generateRoomCode();
+        const existing = await db.ref("rooms/" + candidate).once("value");
+        if (!existing.exists()) {
+          code = candidate;
+          break;
+        }
+      }
+      if (!code) {
+        if (createStatus) {
+          createStatus.textContent = "Could not find a free room code - please try again";
+          createStatus.style.color = "var(--danger)";
+        }
+        createRoomBtn.disabled = false;
+        return;
       }
 
       // Set the room code for sharing
@@ -484,6 +589,9 @@ document.addEventListener("DOMContentLoaded", () => {
         board: { 0: null, 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null, 8: null },
         turn: firstTurn,
         winner: null,
+        scores: { host: 0, guest: 0 },
+        createdAt: firebase.database.ServerValue.TIMESTAMP,
+        lastUpdated: firebase.database.ServerValue.TIMESTAMP,
       };
 
       db.ref("rooms/" + code)
@@ -532,7 +640,31 @@ document.addEventListener("DOMContentLoaded", () => {
       console.log("Join button clicked");
       if (!roomCodeInput) return;
 
+      // #33: First click only reveals the join box. No validation yet.
+      if (joinModule && joinModule.classList.contains("hidden")) {
+        joinModule.classList.remove("hidden");
+        if (createModule) createModule.classList.add("hidden");
+        if (createRoomBtn) {
+          createRoomBtn.disabled = false;
+          createRoomBtn.style.opacity = "1";
+        }
+        if (createStatus) createStatus.textContent = "";
+        if (joinStatus) joinStatus.textContent = "";
+        if (roomCodeInput) roomCodeInput.focus();
+        return;
+      }
+
       const code = roomCodeInput.value.trim().toUpperCase();
+
+      // #33: Validate the charset, not just the length. Codes are never
+      // generated with I, L, O or 0, so those are invalid, not "not found".
+      if (!validateRoomCode(code)) {
+        if (joinStatus) {
+          joinStatus.textContent = "Please enter a valid 4-character room code (A-Z and 1-9, no I, L, O or 0)";
+          joinStatus.style.color = "var(--danger)";
+        }
+        return;
+      }
 
       if (code.length !== 4) {
         if (joinStatus) {
@@ -564,6 +696,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const room = snapshot.val();
 
+        // #35: Do not let the guest join with the host's emoji. The board
+        // is role-based now, so the win text no longer breaks, but the two
+        // players would still be visually identical except for colour.
+        if (selectedEmoji === room.hostEmoji) {
+          if (joinStatus) {
+            joinStatus.textContent = "That emoji is already taken - please choose a different one";
+            joinStatus.style.color = "var(--danger)";
+          }
+          joinRoomBtn.disabled = false;
+          return;
+        }
+
         if (room.guestJoined) {
           if (joinStatus) {
             joinStatus.textContent = "Game is full";
@@ -576,6 +720,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const updateData = {
           guestJoined: true,
           guestEmoji: selectedEmoji,
+          lastUpdated: firebase.database.ServerValue.TIMESTAMP,
         };
 
         if (!room.board) {

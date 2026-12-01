@@ -253,6 +253,25 @@ h1 {
   color: var(--dark);
 }
 
+/* Difficulty picker (Play vs Computer): stacked buttons with a small
+   plain-language line under each level. */
+.difficulty-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+}
+
+.difficulty-btn span {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  opacity: 0.8;
+  margin-top: 2px;
+}
+
 /* Hover effect for primary button */
 .btn-primary:hover {
   transform: translateY(-2px);

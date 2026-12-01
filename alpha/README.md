@@ -1,10 +1,10 @@
 # 🎮 TTT - Multiplayer Emoji Tic Tac Toe
 
-**Version:** 2.3.1 | **Last Updated:** November 20, 2025
+**Version:** 2.4.6 Alpha | **Last Updated:** November 30, 2026
 
-A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji pieces, player perspective colors, and seamless game sharing. Built with vanilla JavaScript and Firebase Realtime Database.
+A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji pieces, player perspective colors, and seamless game sharing. Also includes offline pass-and-play and a single-player mode against a rule-based Computer opponent. Built with vanilla JavaScript and Firebase Realtime Database.
 
-**🎮 Play Now:** [https://stevenfarless.github.io/ttt](https://stevenfarless.github.io/ttt)
+**🎮 Play Now:** [https://stevenfarless.github.io/ttt/alpha](https://stevenfarless.github.io/ttt/alpha)
 
 ***
 
@@ -21,8 +21,16 @@ A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji 
 
 - **🎯 Classic Tic Tac Toe** - Traditional 3x3 grid gameplay with modern enhancements
 - **👥 Real-Time Multiplayer** - Firebase-powered instant synchronization across devices
-- **🎨 20+ Custom Emojis** - Personalize your game piece from a diverse emoji collection
+- **🎨 20 Custom Emojis + Your Own** - Pick from 20 preset emojis or paste your own custom emoji
 - **🌈 Player Perspective Colors** - Your moves in BLUE, opponent's in RED for instant clarity
+
+### Single Player & Offline
+
+- **💻 Play vs Computer** - Single-player mode against a rule-based Computer opponent with Easy, Medium, and Hard levels. No network needed. Hard never loses.
+- **📴 Play Offline (2 Players)** - Two players share one device (pass and play). Each player picks their emoji before the game starts.
+- **🏆 Score Tracker** - Wins are tallied across rematches in multiplayer, offline, and single-player
+- **🎲 Random Starter** - The first player is picked at random each game
+- **⏱️ Game Timer** - Each game is timed; the final duration shows in the result
 
 ### Sharing & Connectivity
 
@@ -43,7 +51,9 @@ A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji 
 
 - **🏠 4-Character Room Codes** - Simple, unambiguous codes (no I, L, O, or 0)
 - **⚡ Instant Turn Updates** - Real-time board synchronization with move animations
-- **🔄 Play Again** - Quick rematch without leaving the game
+- **🔄 Play Again** - In multiplayer this sends a rematch request the opponent accepts or declines; offline and single-player start a new game right away
+- **🧹 Room Cleanup** - Rooms are deleted when a player leaves, and stale rooms are swept after 24 hours
+- **📤 Share Result** - Share the final result after a game
 - **🚪 Smart Exit** - "Back to Menu" notifies opponents when leaving
 - **👁️ Active Player Indicators** - Visual highlights show whose turn it is
 
@@ -59,7 +69,7 @@ A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji 
 
 ### Play Online (Recommended)
 
-1. Visit **[https://stevenfarless.github.io/ttt](https://stevenfarless.github.io/ttt)**
+1. Visit **[https://stevenfarless.github.io/ttt/alpha](https://stevenfarless.github.io/ttt/alpha)**
 2. Select your emoji
 3. Create or join a game
 4. Share the link with your friend
@@ -133,13 +143,26 @@ export const firebaseConfig = {
 
 ### Playing
 
-- **Turn Order:** Host always plays first
+- **Turn Order:** The first player is picked at random each game
 - **Your Moves:** Appear in **BLUE** with player glow
 - **Opponent Moves:** Appear in **RED** with opponent glow
 - **Win Condition:** Three in a row (horizontal, vertical, diagonal)
 - **Victory:** Animated win line + confetti celebration 🎉
-- **Rematch:** Click "Play Again" for instant rematch
+- **Rematch:** In multiplayer, Play Again sends a rematch request and the opponent answers Yes or No. Offline and single-player start a new game right away
 - **Exit:** "Back to Menu" notifies opponent and returns home
+
+### Play vs Computer
+
+1. Click **"Play vs Computer"** on the home screen
+2. Pick **Easy**, **Medium**, or **Hard**
+3. Choose your emoji
+4. Play. The Computer answers about half a second after your move.
+
+### Play Offline (2 Players)
+
+1. Click **"Play Offline (2 Players)"** on the home screen
+2. Player 1 picks an emoji, then Player 2 picks
+3. Play, passing the device back and forth
 
 ***
 
@@ -152,6 +175,8 @@ Choose any of these 20 emojis as your game piece:
 🐶 😺 💩 🦐<br>
 🍕 🍣 🍓 🍤<br>
 🌙 ☀️ ⭐ 🚀
+
+Or paste your own emoji in the custom emoji box.
 
 ***
 
@@ -166,6 +191,11 @@ ttt/
 ├── utils.js                # Firebase config + utility functions
 ├── multiplayer.js          # Room creation, joining, and sharing logic
 ├── game-multiplayer.js     # Core game logic and Firebase sync
+├── offline.html            # Offline pass-and-play interface
+├── offline.js              # Local two-player game logic
+├── computer.html           # Single-player game interface
+├── computer-game.js        # Single-player game logic
+├── computer.js             # Rule-based Computer opponent (Easy/Medium/Hard)
 ├── svg-icons.html          # SVG icon reference (backup)
 ├── favicon files           # Various favicon formats
 ├── README.md               # This file
@@ -234,7 +264,6 @@ Use the environment switcher at the bottom of the home screen to navigate betwee
 - Firebase free tier rate limits may affect rapid gameplay on high-traffic days
 - Emoji rendering varies across operating systems (iOS, Android, Windows render differently)
 - Web Share API unavailable on desktop Firefox (falls back to copy link)
-- Room data persists in Firebase after games end (cleanup required)
 - Very slow connections (<1 Mbps) may experience brief turn indicator lag
 - Mobile emoji sizes may vary on devices with older OS versions
 
@@ -245,10 +274,8 @@ Use the environment switcher at the bottom of the home screen to navigate betwee
 ### Planned Features
 
 - [ ] Timed turns with countdown
-- [ ] Custom emoji input
 - [ ] Tournament mode (best of 3/5/7)
 - [ ] Sound effects with toggle control
-- [ ] AI opponent for single-player mode
 - [ ] User authentication & persistent accounts
 - [ ] Custom usernames/display names
 - [ ] Light/Dark theme switcher
@@ -257,7 +284,6 @@ Use the environment switcher at the bottom of the home screen to navigate betwee
 ### Under Consideration
 
 - [ ] Larger board sizes (4x4, 5x5)
-- [ ] Match chat functionality
 
 ***
 
@@ -346,7 +372,7 @@ This project is licensed under the **GNU General Public License v3.0** - see the
 | Win Line Drawing | ✅ Animated |
 | Mobile Responsive | ✅ Optimized |
 | Firebase Integration | ✅ Stable |
-| UI/UX Polish | ✅ v2.3 Complete |
+| UI/UX Polish | ✅ v2.4 Complete |
 | Error Handling | 🟡 In Progress |
 | Reconnection Logic | 🟡 Basic Implementation |
 
@@ -354,7 +380,17 @@ This project is licensed under the **GNU General Public License v3.0** - see the
 
 ## 🏆 Changelog
 
-### Version 2.3.1 (Current)
+### Version 2.4.6 (Current)
+
+- Play vs Computer mode (Easy, Medium, Hard), rule-based, Hard never loses
+- Offline pass-and-play mode for two players on one device
+- Rematch requests in multiplayer (opponent answers Yes or No)
+- Score tracker, room cleanup (delete on leave, 24-hour stale sweep), game timer, random starter
+- Share Result button
+- Slimmer game screen: no 'Starts first' block, no visible timer
+- Stuck-turn fix: the starter animation can no longer overwrite the real turn, and taps are checked against the live room
+
+### Version 2.3.1
 
 - Full invite link sharing system with URL parameters
 - Web Share API integration for mobile devices

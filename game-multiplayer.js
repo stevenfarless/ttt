@@ -43,6 +43,13 @@ const result = document.getElementById("result");
 const resetButton = document.getElementById("reset");
 const backToMenuBtn = document.getElementById("backToMenu");
 const board = document.getElementById("board");
+const player1ScoreEl = document.getElementById("player1-score");
+const player2ScoreEl = document.getElementById("player2-score");
+const gameTimerEl = document.getElementById("game-timer");
+const shareResultBtn = document.getElementById("shareResult");
+const rematchModal = document.getElementById("rematchModal");
+const rematchYesBtn = document.getElementById("rematchYes");
+const rematchNoBtn = document.getElementById("rematchNo");
 
 // Game State
 let gameBoard = Array(9).fill(null);
@@ -52,6 +59,76 @@ let isMyTurn = isHost;
 let roomRef = null;
 let isLeavingGame = false;
 let winLineOverlay = null;
+let scores = { host: 0, guest: 0 };
+let gameStartTime = Date.now();
+let gameEndTime = null;
+let firstPlayerShown = false;
+let rematchPending = false;
+let latestRematchRequest = null;
+let declineNoticeUntil = 0;
+const hostEmoji = isHost ? mySymbol : opponentSymbol;
+const guestEmoji = isHost ? opponentSymbol : mySymbol;
+
+function formatDuration(ms) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return minutes + ":" + String(seconds).padStart(2, "0");
+}
+
+function updateScoreDisplay() {
+  const myScore = scores[myRole] || 0;
+  const oppScore = scores[myRole === "host" ? "guest" : "host"] || 0;
+  if (player1ScoreEl) player1ScoreEl.textContent = myScore;
+  if (player2ScoreEl) player2ScoreEl.textContent = oppScore;
+}
+
+function updateTimerDisplay() {
+  if (!gameTimerEl) return;
+  const end = gameEndTime || Date.now();
+  gameTimerEl.textContent = formatDuration(end - gameStartTime);
+}
+setInterval(updateTimerDisplay, 1000);
+updateScoreDisplay();
+updateTimerDisplay();
+
+function boardEmojiGrid() {
+  return [0, 1, 2].map((row) => {
+    return [0, 1, 2].map((col) => {
+      const role = gameBoard[row * 3 + col];
+      if (role === "host") return hostEmoji;
+      if (role === "guest") return guestEmoji;
+      return "⬜";
+    }).join("");
+  }).join("\n");
+}
+
+async function shareGameResult() {
+  if (!shareResultBtn) return;
+  const outcome = result ? result.textContent : "";
+  const homeLink = window.location.origin + window.location.pathname.replace("game.html", "");
+  const text = "Tic Tac Toe\n" + outcome + "\n" + boardEmojiGrid() + "\nScore: You " + (scores[myRole] || 0) + " - " + (scores[myRole === "host" ? "guest" : "host"] || 0) + " Opponent\nGame time: " + formatDuration((gameEndTime || Date.now()) - gameStartTime) + "\nPlay at " + homeLink;
+  const originalText = shareResultBtn.textContent;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Tic Tac Toe result", text });
+      shareResultBtn.textContent = "✓ Shared!";
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      shareResultBtn.textContent = "✓ Copied!";
+    } else {
+      shareResultBtn.textContent = "Sharing is not available here";
+    }
+  } catch (error) {
+    if (error && error.name !== "AbortError") {
+      console.error("[GAME] Share result failed:", error);
+      shareResultBtn.textContent = "❌ Share failed";
+    }
+  }
+  setTimeout(() => { shareResultBtn.textContent = originalText; }, 2000);
+}
+if (shareResultBtn) shareResultBtn.addEventListener("click", shareGameResult);
+
 
 // Set player emojis
 if (player1Emoji) {
@@ -296,7 +373,13 @@ function triggerConfetti(iWon) {
  * @param {number} index - The cell index
  */
 function makeMove(index) {
-  if (!gameActive || !isMyTurn || gameBoard[index]) {
+  // No local turn check here on purpose: isMyTurn is display
+  // state and can go stale (a starter animation that finished
+  // after the last snapshot used to overwrite it). The
+  // transaction below reads the live room and aborts when it
+  // is not our turn, so the server is the authority on whose
+  // turn it is.
+  if (!gameActive || gameBoard[index]) {
     return;
   }
 
@@ -337,6 +420,12 @@ function makeMove(index) {
         if (winResult) {
           room.winner = winResult.winner;
           room.winningLine = winResult.winningLine;
+          // #12: Increment the winner's score once, here in the move
+          // transaction, so both clients cannot double-count it.
+          if (winResult.winner === "host" || winResult.winner === "guest") {
+            if (!room.scores) room.scores = { host: 0, guest: 0 };
+            room.scores[winResult.winner] = (room.scores[winResult.winner] || 0) + 1;
+          }
         }
 
         return room;
@@ -348,6 +437,9 @@ function makeMove(index) {
     (error, committed, snapshot) => {
       if (error) {
         console.error("[GAME] ❌ Transaction failed:", error);
+      } else if (committed && roomRef) {
+        // #16: Keep lastUpdated fresh on every committed move.
+        roomRef.update({ lastUpdated: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
       }
     }
   );
@@ -386,6 +478,9 @@ function listenToGameChanges() {
             isLeavingGame = true;
             roomRef.off("value");
             alert("Your opponent quit the game.");
+            // #15: The player who is told the opponent left deletes the
+            // room, so finished rooms do not linger in Firebase.
+            roomRef.remove().catch(() => {});
             sessionStorage.clear();
             window.location.href = "index.html";
           }
@@ -410,23 +505,67 @@ function listenToGameChanges() {
           }
         }
 
+        // A fresh board after a game had moves means the other player hit
+        // Play Again: restart the timer on this client too.
+        if (gameBoard.every((cell) => cell === null) && previousBoard.some((cell) => cell !== null) && !room.winner) {
+          gameStartTime = Date.now();
+          gameEndTime = null;
+        }
+
         // Update previousBoard for next comparison
         previousBoard = gameBoard.map((cell) => cell);
 
         // Update game state
         isMyTurn = room.turn === myRole;
+        latestRematchRequest = room.rematchRequestedBy || null;
+
+        // The opponent declined my rematch request: tell me, clear the
+        // waiting state, and clear the flag so it does not reappear.
+        if (room.rematchDeclined && room.rematchDeclined !== myRole) {
+          declineNoticeUntil = Date.now() + 5000;
+          rematchPending = false;
+          updateRematchUI();
+          roomRef.update({ rematchDeclined: null }).catch(() => {});
+        }
+
+        // A request that is gone (accepted via a reset, or withdrawn)
+        // ends my wait.
+        if (rematchPending && !latestRematchRequest) {
+          rematchPending = false;
+          updateRematchUI();
+        }
+
+        // Show the prompt only when the opponent is asking me.
+        const opponentRole = myRole === "host" ? "guest" : "host";
+        if (rematchModal) rematchModal.classList.toggle("hidden", latestRematchRequest !== opponentRole);
+        if (room.scores) {
+          scores = { host: room.scores.host || 0, guest: room.scores.guest || 0 };
+          updateScoreDisplay();
+        }
         updateBoard();
         updateTurnHighlight();
+
+        // #29: Show the first-player animation once, for the starter the
+        // room already recorded, on a fresh board.
+        if (!firstPlayerShown && !room.winner && gameBoard.every((cell) => cell === null)) {
+          firstPlayerShown = true;
+          animateFirstPlayer(room.turn);
+        }
 
         // Check for winner
         if (room.winner) {
           gameActive = false;
+          if (gameEndTime === null) {
+            gameEndTime = Date.now();
+            updateTimerDisplay();
+          }
+          if (shareResultBtn) shareResultBtn.style.display = "";
 
           if (room.winner === "draw") {
-            result.textContent = "It's a draw!";
+            result.textContent = "It's a draw! (" + formatDuration(gameEndTime - gameStartTime) + ")";
           } else {
             const iWon = room.winner === myRole;
-            result.textContent = iWon ? "You win! 🎉" : "You lose";
+            result.textContent = (iWon ? "You win! 🎉" : "You lose") + " (" + formatDuration(gameEndTime - gameStartTime) + ")";
 
             // ✅ NEW: Draw win line and trigger confetti
             if (room.winningLine) {
@@ -436,7 +575,16 @@ function listenToGameChanges() {
           }
         } else {
           gameActive = true;
+          if (shareResultBtn) shareResultBtn.style.display = "none";
           result.textContent = isMyTurn ? "Your turn" : "Opponent's turn";
+        }
+
+        // A pending rematch request or a fresh decline overrides the
+        // turn text until it resolves.
+        if (rematchPending) {
+          result.textContent = "Waiting for opponent to accept a rematch…";
+        } else if (declineNoticeUntil > Date.now()) {
+          result.textContent = "Opponent declined a rematch";
         }
       } catch (error) {
         console.error("[GAME] ❌ Error in listener:", error);
@@ -449,33 +597,130 @@ function listenToGameChanges() {
 }
 
 /**
- * Resets the game state
+ * Performs the reset itself: randomize the starter, animate the
+ * indicators, and write the fresh board to Firebase. Only called once
+ * a rematch is agreed (or the opponent already asked too).
  */
-function resetGame() {
+async function doReset() {
   try {
+    gameActive = false;
     // Remove win line overlay
     if (winLineOverlay) {
       winLineOverlay.remove();
       winLineOverlay = null;
     }
-
+    // #37 / #29: Randomize who starts the new game. Pick the starter,
+    // then animate the player indicators back and forth, ending on the
+    // starter. There is no separate "Starts first" element: the starter
+    // is shown by the indicator highlight, which was already there.
+    const starter = Math.random() < 0.5 ? "host" : "guest";
+    await animateFirstPlayer(starter);
     const emptyBoard = Object.fromEntries(
       Array.from({ length: 9 }, (_, i) => [i, null])
     );
-    roomRef.update({
+    await roomRef.update({
       board: emptyBoard,
-      turn: "host",
+      turn: starter,
       winner: null,
       winningLine: null,
+      rematchRequestedBy: null,
+      rematchDeclined: null,
+      lastUpdated: firebase.database.ServerValue.TIMESTAMP,
     });
     gameBoard = Array(9).fill(null);
     previousBoard = Array(9).fill(null);
-    isMyTurn = isHost;
+    isMyTurn = starter === myRole;
     gameActive = true;
+    gameStartTime = Date.now();
+    gameEndTime = null;
+    firstPlayerShown = true;
+    rematchPending = false;
+    updateBoard();
+    updateTurnHighlight();
+    updateRematchUI();
+    updateTimerDisplay();
+    if (result) result.textContent = isMyTurn ? "Your turn" : "Opponent's turn";
+    if (shareResultBtn) shareResultBtn.style.display = "none";
   } catch (error) {
     console.error("[GAME] ❌ Reset error:", error);
+    gameActive = true;
   }
 }
+
+/**
+ * Play Again asks the opponent first. Tapping it sends a rematch
+ * request; the opponent gets a Yes/No prompt, and the board only
+ * resets when they say yes. If the opponent already asked, the two
+ * requests agree with each other and the reset runs right away.
+ *
+ * There is no "game in progress" prompt here any more. The
+ * opponent's Yes is the safeguard against an accidental wipe, so
+ * asking twice was pure friction, and the old check (board has
+ * moves) also fired after a finished game, when the game was
+ * plainly over.
+ */
+async function resetGame() {
+  try {
+    // Tapping Play Again while waiting cancels my request.
+    if (rematchPending) {
+      cancelRematchRequest();
+      return;
+    }
+    await requestRematch();
+  } catch (error) {
+    console.error("[GAME] ❌ Rematch request error:", error);
+    rematchPending = false;
+    updateRematchUI();
+  }
+}
+
+async function requestRematch() {
+  try {
+    const opponentRole = myRole === "host" ? "guest" : "host";
+    if (latestRematchRequest === opponentRole) {
+      await doReset();
+      return;
+    }
+    rematchPending = true;
+    updateRematchUI();
+    await roomRef.update({
+      rematchRequestedBy: myRole,
+      lastUpdated: firebase.database.ServerValue.TIMESTAMP,
+    });
+  } catch (error) {
+    console.error("[GAME] ❌ Rematch request error:", error);
+    rematchPending = false;
+    updateRematchUI();
+  }
+}
+
+
+function cancelRematchRequest() {
+  rematchPending = false;
+  updateRematchUI();
+  if (roomRef) {
+    roomRef.update({ rematchRequestedBy: null }).catch(() => {});
+  }
+}
+
+function updateRematchUI() {
+  if (resetButton) resetButton.textContent = rematchPending ? "Cancel" : "Play Again";
+}
+
+if (rematchYesBtn) rematchYesBtn.addEventListener("click", () => {
+  if (rematchModal) rematchModal.classList.add("hidden");
+  doReset();
+});
+if (rematchNoBtn) rematchNoBtn.addEventListener("click", () => {
+  if (rematchModal) rematchModal.classList.add("hidden");
+  if (roomRef) {
+    roomRef.update({
+      rematchRequestedBy: null,
+      rematchDeclined: myRole,
+      lastUpdated: firebase.database.ServerValue.TIMESTAMP,
+    }).catch(() => {});
+  }
+});
 
 /**
  * Navigates back to menu and notifies opponent
@@ -496,11 +741,14 @@ function goBackToMenu() {
     roomRef
       .update({
         playerLeftRequested: true,
+        lastUpdated: firebase.database.ServerValue.TIMESTAMP,
       })
       .then(() => {
         sessionStorage.clear();
-        // Give opponent time to see notification before we completely leave
+        // Give opponent time to see notification before we completely leave,
+        // then remove the room so it does not linger (#15).
         setTimeout(() => {
+          roomRef.remove().catch(() => {});
           window.location.href = "index.html";
         }, 500);
       })
@@ -536,3 +784,52 @@ backToMenuBtn?.addEventListener("click", goBackToMenu);
 // Initialize
 listenToGameChanges();
 updateTurnHighlight();
+
+// The randomizer animation is the player indicators themselves:
+// they alternate the active highlight a few times, then settle on the
+// starter, which stays highlighted as the current player. No extra
+// "Starts first" element, so the board fits on a phone screen.
+function animateFirstPlayer(starter) {
+  return new Promise((resolve) => {
+    let cycles = 8;
+    let current = 0;
+    const interval = setInterval(() => {
+      // A move landed while the animation was still running (e.g. the
+      // opponent moved fast after joining): stop flashing at once and
+      // fall back to the real turn, instead of overwriting it later.
+      if (gameBoard.some((cell) => cell !== null)) {
+        clearInterval(interval);
+        if (player1Indicator) player1Indicator.classList.remove("randomizer-flash");
+        if (player2Indicator) player2Indicator.classList.remove("randomizer-flash");
+        // The animation is purely visual: it never writes turn
+        // state. The listener owns isMyTurn, so the highlight
+        // settles on the real turn whatever order the snapshots
+        // arrived in.
+        updateTurnHighlight();
+        resolve(starter);
+        return;
+      }
+      const showHost = current % 2 === 0;
+      if (player1Indicator) {
+        player1Indicator.classList.toggle("randomizer-flash", showHost);
+        player1Indicator.classList.toggle("active", showHost);
+      }
+      if (player2Indicator) {
+        player2Indicator.classList.toggle("randomizer-flash", !showHost);
+        player2Indicator.classList.toggle("active", !showHost);
+      }
+      current++;
+      if (current >= cycles) {
+        clearInterval(interval);
+        if (player1Indicator) player1Indicator.classList.remove("randomizer-flash");
+        if (player2Indicator) player2Indicator.classList.remove("randomizer-flash");
+        // Settle on the real turn the listener has set, not the
+        // starter captured when the animation began: the turn may
+        // have changed (a move, a Play Again) while it was running.
+        // The animation never writes isMyTurn itself.
+        updateTurnHighlight();
+        resolve(starter);
+      }
+    }, 300);
+  });
+}

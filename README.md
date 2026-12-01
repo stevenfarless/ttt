@@ -1,6 +1,6 @@
 # 🎮 TTT - Multiplayer Emoji Tic Tac Toe
 
-**Version:** 2.3.2 | **Last Updated:** November 20, 2025
+**Version:** 2.3.1 | **Last Updated:** November 20, 2025
 
 A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji pieces, player perspective colors, and seamless game sharing. Built with vanilla JavaScript and Firebase Realtime Database.
 
@@ -21,7 +21,7 @@ A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji 
 
 - **🎯 Classic Tic Tac Toe** - Traditional 3x3 grid gameplay with modern enhancements
 - **👥 Real-Time Multiplayer** - Firebase-powered instant synchronization across devices
-- **🎨 Custom Emoji Input** – Paste *any* Unicode emoji or choose from 20+ presets to personalize your game piece!
+- **🎨 20+ Custom Emojis** - Personalize your game piece from a diverse emoji collection
 - **🌈 Player Perspective Colors** - Your moves in BLUE, opponent's in RED for instant clarity
 
 ### Sharing & Connectivity
@@ -60,7 +60,7 @@ A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji 
 ### Play Online (Recommended)
 
 1. Visit **[https://stevenfarless.github.io/ttt](https://stevenfarless.github.io/ttt)**
-2. Select your emoji (now supports pasting any emoji!)
+2. Select your emoji
 3. Create or join a game
 4. Share the link with your friend
 
@@ -108,7 +108,7 @@ export const firebaseConfig = {
 ### Creating a Game (Host)
 
 1. Open the app
-2. Click the emoji button to select your game piece (supports pasting or choosing any emoji!)
+2. Click the emoji button to select your game piece
 3. Click **"Create Game"**
 4. Share the room code OR invite link with your opponent
    - Copy the 4-character code
@@ -145,7 +145,7 @@ export const firebaseConfig = {
 
 ## 🎨 Available Emoji Pieces
 
-You can paste *any* emoji! Or, choose from these 20 presets:
+Choose any of these 20 emojis as your game piece:
 
 ❌ ⭕ ❤️ 💲<br>
 😀 💀 🤖 👽<br>
@@ -245,7 +245,7 @@ Use the environment switcher at the bottom of the home screen to navigate betwee
 ### Planned Features
 
 - [ ] Timed turns with countdown
-- [x] Custom emoji input (Closes (https://github.com/stevenfarless/ttt/issues/20))
+- [ ] Custom emoji input
 - [ ] Tournament mode (best of 3/5/7)
 - [ ] Sound effects with toggle control
 - [ ] AI opponent for single-player mode
@@ -354,13 +354,7 @@ This project is licensed under the **GNU General Public License v3.0** - see the
 
 ## 🏆 Changelog
 
-### Version 2.3.2 (Current)
-
-- Added custom emoji input: players can paste or enter any emoji for their game piece
-- Emoji selection now persists across sessions for returning users
-- Improved input validation for emoji entry to ensure smooth gameplay
-
-### Version 2.3.1
+### Version 2.3.1 (Current)
 
 - Full invite link sharing system with URL parameters
 - Web Share API integration for mobile devices
@@ -398,5 +392,3 @@ Built with ❤️ and lots of ☕
 ***
 
 **⭐ If you enjoy this game, please consider starring the repository!**
-
-***

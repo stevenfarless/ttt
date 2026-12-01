@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- offline.html: Local two-player (pass and play) Tic Tac Toe, no network needed -->
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic Tac Toe - Offline</title>
+  <link rel="stylesheet" href="style.css?v=2.4.6">
+</head>
+
+<body>
+  <div id="game-container">
+    <h1>Tic Tac Toe</h1>
+    <p style="text-align:center; color: var(--info); margin-bottom: 1rem;">Offline Mode - Pass &amp; Play</p>
+
+    <div id="player-indicators">
+      <div class="player-indicator" id="offline-player1">
+        <span id="offline-player1-emoji">❌</span>
+        <div class="player-label">Player 1</div>
+        <div class="player-score" id="offline-player1-score">0</div>
+      </div>
+      <div class="player-indicator" id="offline-player2">
+        <span id="offline-player2-emoji">⭕</span>
+        <div class="player-label">Player 2</div>
+        <div class="player-score" id="offline-player2-score">0</div>
+      </div>
+    </div>
+
+    <div id="offline-emoji-modal" class="emoji-modal hidden">
+      <div class="emoji-modal-content">
+        <div class="emoji-modal-header">
+          <h2 id="offline-emoji-modal-title">Player 1: Choose an emoji 😀</h2>
+        </div>
+        <div id="offline-emoji-picker" class="emoji-picker"></div>
+        <div class="custom-emoji-section">
+          <label for="offline-custom-emoji-input" class="custom-emoji-label">
+            Or use your own emoji:
+          </label>
+          <div class="custom-emoji-input-wrapper">
+            <input type="text" id="offline-custom-emoji-input" class="custom-emoji-input" placeholder="Paste emoji here..."
+              maxlength="10" autocomplete="off" spellcheck="false" />
+            <button id="offline-use-custom-emoji" class="use-custom-btn" type="button">
+              ✓ Use
+            </button>
+          </div>
+          <p id="offline-custom-emoji-hint" class="custom-emoji-hint">Paste a single emoji character</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mid-game Play Again confirmation (in-page, not a system dialog) -->
+    <div id="confirmModal" class="emoji-modal hidden">
+      <div class="emoji-modal-content">
+        <div class="emoji-modal-header">
+          <h2>Start a new game?</h2>
+        </div>
+        <p style="padding: 0 20px; text-align:center;">Game is still in progress. Start a new game?</p>
+        <div class="confirm-actions">
+          <button id="confirmYes" type="button">Yes</button>
+          <button id="confirmNo" class="rematch-no" type="button">No</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="board">
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+    </div>
+
+    <div id="result"></div>
+    <div id="button-container">
+      <button id="reset">Play Again</button>
+      <button id="backToMenu">Back to Menu</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="offline.js?v=2.4.6"></script>
+</body>
+
+</html>

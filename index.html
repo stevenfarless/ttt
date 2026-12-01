@@ -12,14 +12,14 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="mask-icon" href="safari-pinned-tab.svg" color="#0f172a">
   <meta name="theme-color" content="#0f172a">
-  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="home.css?v=2.4.6">
 </head>
 
 <body>
   <div id="container">
     <h1>Tic Tac Toe</h1>
     <div class="version-number">
-      <p>2.3.4</p>
+      <p>2.4.6</p>
     </div>
 
     <div class="emoji-section">
@@ -53,7 +53,7 @@
               ✓ Use
             </button>
           </div>
-          <!-- <p class="custom-emoji-hint">Use a single emoji character</p> -->
+          <p class="custom-emoji-hint">Paste a single emoji character</p>
         </div>
 
       </div>
@@ -121,6 +121,28 @@
       <button id="joinRoomBtn" class="btn btn-primary">Join Game</button>
     </div>
 
+    <div class="section">
+      <button id="offlineBtn" class="btn btn-primary" type="button" onclick="window.location.href='offline.html'">Play Offline (2 Players)</button>
+    </div>
+
+    <div class="section">
+      <button id="computerBtn" class="btn btn-primary" type="button">Play vs Computer</button>
+    </div>
+
+    <div id="difficultyModal" class="emoji-modal hidden">
+      <div class="emoji-modal-content">
+        <div class="emoji-modal-header">
+          <h2>Play vs Computer</h2>
+          <button id="closeDifficultyModal" class="close-btn">✕</button>
+        </div>
+        <div class="difficulty-options">
+          <button class="btn btn-primary difficulty-btn" data-difficulty="easy" type="button">Easy<span>Plays casually</span></button>
+          <button class="btn btn-primary difficulty-btn" data-difficulty="medium" type="button">Medium<span>Blocks and forks</span></button>
+          <button class="btn btn-primary difficulty-btn" data-difficulty="hard" type="button">Hard<span>Plays to win</span></button>
+        </div>
+      </div>
+    </div>
+
     <div id="env-nav">
       <a href="https://stevenfarless.github.io/ttt" class="env-btn env-main">Main</a>
       <a href="https://stevenfarless.github.io/ttt/beta" class="env-btn env-beta">Beta</a>
@@ -132,7 +154,8 @@
 
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-  <script type="module" src="multiplayer.js"></script>
+  <script type="module" src="multiplayer.js?v=2.4.6"></script>
+
 </body>
 
 </html>

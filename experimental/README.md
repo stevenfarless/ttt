@@ -40,17 +40,18 @@ A modern, real-time multiplayer Tic Tac Toe game with custom emoji pieces and pl
    cd ttt
    ```
 
-2. **Open in your browser**
+2. **Open in your browser** (requires a live server for ES6 modules)
    ```
-   open index.html
+   python -m http.server 8000
    ```
+   Then open http://localhost:8000
 
 3. **Configure Firebase (Multiplayer Mode)**
    - Go to [Firebase Console](https://console.firebase.google.com)
    - Create a new project
    - Enable Realtime Database
    - Copy your Firebase config from Project Settings
-   - Update the Firebase configuration in `home.html` with your credentials:
+   - Update the Firebase configuration in `utils.js` with your credentials:
      ```
      const firebaseConfig = {
        apiKey: "YOUR_API_KEY",

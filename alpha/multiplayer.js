@@ -504,6 +504,45 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ============================================
+  // PLAY VS COMPUTER (#41)
+  // ============================================
+  // The difficulty picker is a modal on the home page. Picking a level
+  // stores it and opens the single-player game, which reads it from
+  // sessionStorage. The opponent is called "Computer" everywhere, by
+  // design (see issue #41).
+
+  const computerBtn = document.getElementById("computerBtn");
+  const difficultyModal = document.getElementById("difficultyModal");
+  const closeDifficultyModal = document.getElementById("closeDifficultyModal");
+
+  if (computerBtn) {
+    computerBtn.addEventListener("click", () => {
+      if (difficultyModal) difficultyModal.classList.remove("hidden");
+    });
+  }
+
+  if (closeDifficultyModal) {
+    closeDifficultyModal.addEventListener("click", () => {
+      if (difficultyModal) difficultyModal.classList.add("hidden");
+    });
+  }
+
+  if (difficultyModal) {
+    difficultyModal.addEventListener("click", (e) => {
+      if (e.target === difficultyModal) {
+        difficultyModal.classList.add("hidden");
+      }
+    });
+  }
+
+  document.querySelectorAll(".difficulty-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      sessionStorage.setItem("computerDifficulty", btn.getAttribute("data-difficulty") || "medium");
+      window.location.href = "computer.html";
+    });
+  });
+
+  // ============================================
   // CREATE / JOIN MODULE TOGGLES
   // ============================================
 

@@ -471,3 +471,191 @@ button:disabled {
     filter: grayscale(1) brightness(0.7);
   }
 }
+/* Bright flash used by the first-player randomizer, so the alternating
+   highlight is unmistakable even at a glance */
+.player-indicator.randomizer-flash {
+  background: #565a73;
+  border: 2px solid var(--success);
+  transform: scale(1.03);
+}
+
+/* Rematch request prompt (online game) */
+.rematch-actions,
+.confirm-actions {
+  display: flex;
+  gap: 12px;
+  padding: 0 20px 20px;
+}
+.rematch-actions button,
+.confirm-actions button {
+  flex: 1;
+}
+.rematch-no {
+  background: var(--secondary);
+  color: var(--light);
+}
+.rematch-no:hover {
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* Score under each player indicator (#12) */
+.player-score {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--success);
+  margin-top: 0.25rem;
+}
+
+/* Offline emoji picker (#24) */
+.offline-emoji-btn {
+  margin-top: 0.5rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.emoji-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px;
+  backdrop-filter: blur(4px);
+}
+
+.emoji-modal.hidden {
+  display: none;
+}
+
+.emoji-modal-content {
+  background: var(--secondary);
+  border-radius: 16px;
+  max-width: 500px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+.emoji-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 2px solid var(--primary);
+}
+
+.emoji-modal-header h2 {
+  color: var(--info);
+  font-size: 1.3rem;
+  margin-bottom: 0;
+}
+
+.close-btn {
+  background: var(--danger);
+  border: none;
+  color: white;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emoji-picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 20px;
+}
+
+.emoji-option {
+  background: var(--primary);
+  border: 2px solid transparent;
+  border-radius: 8px;
+  font-size: 2rem;
+  padding: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+}
+
+.emoji-option:hover {
+  border-color: var(--success);
+  transform: scale(1.1);
+}
+
+.custom-emoji-section {
+  padding: 15px 20px 20px;
+  border-top: 2px solid var(--primary);
+  margin-top: 10px;
+  text-align: center;
+}
+
+.custom-emoji-label {
+  display: block;
+  color: var(--info);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.custom-emoji-input-wrapper {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: stretch;
+}
+
+.custom-emoji-input {
+  flex: 1;
+  max-width: 120px;
+  background: var(--primary);
+  color: var(--light);
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 1.2rem;
+  text-align: center;
+  height: 32px;
+  min-height: 32px;
+  box-sizing: border-box;
+}
+
+.custom-emoji-input:focus {
+  outline: none;
+  border-color: var(--success);
+}
+
+.use-custom-btn {
+  background: var(--success);
+  color: var(--dark);
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  height: 32px;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.custom-emoji-hint {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--info);
+  min-height: 18px;
+}

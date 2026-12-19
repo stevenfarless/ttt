@@ -794,6 +794,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
+    // If the host already created a room, update the room's host emoji and
+
+    // the saved symbol too, so the guest sees the piece the host picked.
+
+    if (generatedRoomCode && createModule && !createModule.classList.contains("hidden")) {
+
+      sessionStorage.setItem("mySymbol", emoji);
+
+      db.ref("rooms/" + generatedRoomCode + "/hostEmoji").set(emoji).catch((error) => {
+
+        console.warn("[MULTIPLAYER] Could not update host emoji:", error);
+
+      });
+
+    }
+
     if (emojiModal) {
 
       emojiModal.classList.add("hidden");
@@ -1388,7 +1404,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
           sessionStorage.setItem("isHost", "true");
 
-          sessionStorage.setItem("mySymbol", selectedEmoji);
+          const currentEmoji = emojiDisplay ? emojiDisplay.textContent : selectedEmoji;
+
+          if (currentEmoji !== selectedEmoji) {
+
+            db.ref("rooms/" + code + "/hostEmoji").set(currentEmoji);
+
+          }
+
+          sessionStorage.setItem("mySymbol", currentEmoji);
 
 
 

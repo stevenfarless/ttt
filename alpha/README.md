@@ -1,6 +1,6 @@
 # 🎮 TTT - Multiplayer Emoji Tic Tac Toe
 
-**Version:** 2.4.6 Alpha | **Last Updated:** November 30, 2026
+**Version:** 2.4.7 Alpha | **Last Updated:** December 19, 2026
 
 A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji pieces, player perspective colors, and seamless game sharing. Also includes offline pass-and-play and a single-player mode against a rule-based Computer opponent. Built with vanilla JavaScript and Firebase Realtime Database.
 
@@ -38,6 +38,8 @@ A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji 
 - **📋 Smart Copy/Paste** - One-click clipboard integration for room codes and links
 - **📱 Web Share API** - Native mobile sharing on supported devices
 - **🚀 URL Auto-Join** - Players automatically join games via shared links
+- **📷 QR Code Sharing** - Show a QR code for the invite link; another device scans it to join
+- **✨ Simple Home Screen** - Three icon buttons for Online, Offline, and vs Computer, with only a few short words
 
 ### Visual Polish
 
@@ -70,9 +72,9 @@ A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji 
 ### Play Online (Recommended)
 
 1. Visit **[https://stevenfarless.github.io/ttt/alpha](https://stevenfarless.github.io/ttt/alpha)**
-2. Select your emoji
-3. Create or join a game
-4. Share the link with your friend
+2. Click the **Online** icon
+3. Select your emoji, then click **Create** or **Join**
+4. Share the room code, QR code, or invite link with your friend
 
 ### Local Development
 
@@ -118,12 +120,13 @@ export const firebaseConfig = {
 ### Creating a Game (Host)
 
 1. Open the app
-2. Click the emoji button to select your game piece
-3. Click **"Create Game"**
-4. Share the room code OR invite link with your opponent
+2. Click the **Online** icon
+3. Click the emoji button to select your game piece
+4. Click **Create**
+5. Share the room code, QR code, or invite link with your opponent
    - Copy the 4-character code
-   - Copy the full invite link
-   - Use the Share button (mobile)
+   - Click the QR code icon and scan it from another device
+   - Use the Share icon (mobile), or show the link and copy it
 
 ### Joining a Game (Guest)
 
@@ -136,10 +139,11 @@ export const firebaseConfig = {
 **Option 2: Via Room Code**
 
 - Open the app
+- Click the **Online** icon
 - Select your emoji
-- Click **"Join Game"**
+- Click **Join**
 - Enter or paste the 4-character code
-- Click **"START GAME"**
+- Click **Join** again
 
 ### Playing
 
@@ -153,14 +157,14 @@ export const firebaseConfig = {
 
 ### Play vs Computer
 
-1. Click **"Play vs Computer"** on the home screen
-2. Pick **Easy**, **Medium**, or **Hard**
+1. Click the **Play vs Computer** icon (person VS robot) on the home screen
+2. Pick **Easy**, **Medium**, or **Hard** (green, yellow, or red)
 3. Choose your emoji
 4. Play. The Computer answers about half a second after your move.
 
 ### Play Offline (2 Players)
 
-1. Click **"Play Offline (2 Players)"** on the home screen
+1. Click the **Play Offline** icon (two people with a phone) on the home screen
 2. Player 1 picks an emoji, then Player 2 picks
 3. Play, passing the device back and forth
 
@@ -190,6 +194,7 @@ ttt/
 ├── style.css               # Styling for game board
 ├── utils.js                # Firebase config + utility functions
 ├── multiplayer.js          # Room creation, joining, and sharing logic
+├── qrcode.js               # Local QR code generator (vendored, MIT)
 ├── game-multiplayer.js     # Core game logic and Firebase sync
 ├── offline.html            # Offline pass-and-play interface
 ├── offline.js              # Local two-player game logic
@@ -213,7 +218,8 @@ ttt/
 - **canvas-confetti** - Victory celebration animations ([v1.9.3 CDN](https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3))
 - **Web Share API** - Native mobile sharing integration
 - **Clipboard API** - Copy/paste functionality for codes and links
-- **SVG Graphics** - Animated win line rendering
+- **SVG Graphics** - Animated win line rendering and home screen icons
+- **qrcode.js (local)** - QR code generation in the browser, bundled in the repo with no external service
 
 ***
 
@@ -380,7 +386,16 @@ This project is licensed under the **GNU General Public License v3.0** - see the
 
 ## 🏆 Changelog
 
-### Version 2.4.6 (Current)
+### Version 2.4.7 (Current)
+
+- New home screen: three stacked icon buttons for Online, Play Offline, and Play vs Computer; the emoji picker appears only after Online opens
+- Create and Join sit side by side under Online; tap Online or Create again to collapse the panel
+- Share, QR code, and Show link icon buttons replace the long visible invite URL; the link stays hidden until you ask for it
+- QR codes are generated in the browser by a local module (`qrcode.js`), with no external service
+- Difficulty picker shows only Easy, Medium, and Hard, stacked and colored green, yellow, and red
+- Create stays enabled after making a room, so the room panel can be reopened
+
+### Version 2.4.6
 
 - Play vs Computer mode (Easy, Medium, Hard), rule-based, Hard never loses
 - Offline pass-and-play mode for two players on one device

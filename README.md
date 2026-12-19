@@ -39,7 +39,7 @@ A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji 
 - **📱 Web Share API** - Native mobile sharing on supported devices
 - **🚀 URL Auto-Join** - Players automatically join games via shared links
 - **📷 QR Code Sharing** - Show a QR code for the invite link; another device scans it to join
-- **✨ Simple Home Screen** - Three icon buttons for Online, Offline, and vs Computer, with only a few short words
+- **✨ Simple Home Screen** - Three icon buttons for Online, Offline, and vs Computer, with only a few short words; the emoji picker appears when a room panel opens
 
 ### Visual Polish
 
@@ -73,8 +73,8 @@ A modern, feature-rich real-time multiplayer Tic Tac Toe game with custom emoji 
 
 1. Visit **[https://stevenfarless.github.io/ttt](https://stevenfarless.github.io/ttt)**
 2. Click the **Online** icon
-3. Select your emoji, then click **Create** or **Join**
-4. Share the room code, QR code, or invite link with your friend
+3. Click **Create** to make a room or **Join** to enter a code
+4. Pick your emoji, then share the room code, QR code, or invite link with your friend
 
 ### Local Development
 
@@ -121,8 +121,8 @@ export const firebaseConfig = {
 
 1. Open the app
 2. Click the **Online** icon
-3. Click the emoji button to select your game piece
-4. Click **Create**
+3. Click **Create**. A 4-character room code appears and the emoji picker opens.
+4. Click the emoji button to select your game piece. The room updates to your choice while you wait.
 5. Share the room code, QR code, or invite link with your opponent
    - Copy the 4-character code
    - Click the QR code icon and scan it from another device
@@ -140,8 +140,8 @@ export const firebaseConfig = {
 
 - Open the app
 - Click the **Online** icon
+- Click **Join**. The join box and the emoji picker open.
 - Select your emoji
-- Click **Join**
 - Enter or paste the 4-character code
 - Click **Join** again
 
@@ -388,12 +388,13 @@ This project is licensed under the **GNU General Public License v3.0** - see the
 
 ### Version 2.4.7 (Current)
 
-- New home screen: three stacked icon buttons for Online, Play Offline, and Play vs Computer; the emoji picker appears only after Online opens
+- New home screen: three stacked icon buttons for Online, Play Offline, and Play vs Computer; the emoji picker appears only when Create or Join opens
 - Create and Join sit side by side under Online; tap Online or Create again to collapse the panel
 - Share, QR code, and Show link icon buttons replace the long visible invite URL; the link stays hidden until you ask for it
 - QR codes are generated in the browser by a local module (`qrcode.js`), with no external service
-- Difficulty picker shows only Easy, Medium, and Hard, stacked and colored green, yellow, and red
+- Difficulty picker shows only Easy, Medium, and Hard, stacked in one column and colored green, yellow, and red
 - Create stays enabled after making a room, so the room panel can be reopened
+- Changing the emoji after Create now updates the room, so the guest sees the piece the host picked
 
 ### Version 2.4.6
 

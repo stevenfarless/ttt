@@ -304,23 +304,29 @@ h1 {
   color: var(--dark);
 }
 
-/* Difficulty picker (Play vs Computer): stacked buttons with a small
-   plain-language line under each level. */
+/* Difficulty picker (Play vs Computer): Easy, Medium and Hard side by side. */
 .difficulty-options {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   padding: 20px;
 }
 
-.difficulty-btn span {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 400;
-  letter-spacing: normal;
-  text-transform: none;
-  opacity: 0.8;
-  margin-top: 2px;
+.difficulty-btn {
+  padding: 14px 8px;
+}
+
+@media (max-width: 480px) {
+  .difficulty-options {
+    gap: 8px;
+    padding: 15px;
+  }
+
+  .difficulty-btn {
+    padding: 12px 4px;
+    font-size: 0.85rem;
+    letter-spacing: 0.2px;
+  }
 }
 
 /* Hover effect for primary button */

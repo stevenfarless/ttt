@@ -60,7 +60,10 @@
     </div>
 
     <div class="section">
-      <button id="createRoomBtn" class="btn btn-primary">Create Game</button>
+      <div class="online-actions">
+        <button id="createRoomBtn" class="btn btn-primary">Create</button>
+        <button id="joinRoomBtn" class="btn btn-primary">Join</button>
+      </div>
 
       <div id="createModule" class="room-module hidden">
         <div class="code-display">
@@ -99,9 +102,7 @@
 
         <p id="createStatus" class="status-text"></p>
       </div>
-    </div>
 
-    <div class="section">
       <div id="joinModule" class="room-module hidden">
         <div class="code-display">
           <div class="code-container">
@@ -118,7 +119,6 @@
         </div>
         <p id="joinStatus" class="status-text"></p>
       </div>
-      <button id="joinRoomBtn" class="btn btn-primary">Join Game</button>
     </div>
 
     <div class="game-mode-options" role="group" aria-label="Choose game mode">

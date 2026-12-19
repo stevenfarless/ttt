@@ -227,6 +227,17 @@ h1 {
   flex-direction: column;
 }
 
+/* Create and Join sit side by side; their room panels open full width below */
+.online-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.online-actions ~ .room-module {
+  margin-top: 12px;
+}
+
 .game-mode-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

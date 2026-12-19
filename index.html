@@ -12,17 +12,39 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="mask-icon" href="safari-pinned-tab.svg" color="#0f172a">
   <meta name="theme-color" content="#0f172a">
-  <link rel="stylesheet" href="home.css?v=2.4.6">
+  <link rel="stylesheet" href="home.css?v=2.4.7">
 </head>
 
 <body>
   <div id="container">
     <h1>Tic Tac Toe</h1>
     <div class="version-number">
-      <p>2.4.6</p>
+      <p>2.4.7</p>
     </div>
 
-    <div class="emoji-section">
+    <div class="mode-picker" role="group" aria-label="Choose how to play">
+      <button id="onlineModeBtn" class="btn btn-primary game-mode-btn mode-choice-btn" type="button"
+        aria-label="Play online" title="Play online" aria-pressed="false">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 61 24" width="107" height="42" fill="none"
+          stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+          aria-hidden="true" focusable="false">
+          <g transform="translate(3)">
+            <circle cx="7" cy="8" r="3.2"></circle>
+            <path d="M1.5 20.5v-2a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v2"></path>
+          </g>
+          <g transform="translate(24.6)">
+            <circle cx="6" cy="12.5" r="5.6"></circle>
+            <ellipse cx="6" cy="12.5" rx="2.5" ry="5.6"></ellipse>
+            <path d="M1.2 12.5h9.6"></path>
+          </g>
+          <g transform="translate(44.2)">
+            <circle cx="7" cy="8" r="3.2"></circle>
+            <path d="M1.5 20.5v-2a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v2"></path>
+          </g>
+        </svg>
+      </button>
+    <div id="onlineOptions" class="mode-options hidden">
+    <div class="emoji-section hidden">
       <button id="emojiToggle" class="emoji-toggle-btn">
         <span id="emojiDisplay">❌</span>
         <span class="label">Select Emoji</span>
@@ -60,7 +82,10 @@
     </div>
 
     <div class="section">
-      <button id="createRoomBtn" class="btn btn-primary">Create Game</button>
+      <div class="online-actions">
+        <button id="createRoomBtn" class="btn btn-primary">Create</button>
+        <button id="joinRoomBtn" class="btn btn-primary">Join</button>
+      </div>
 
       <div id="createModule" class="room-module hidden">
         <div class="code-display">
@@ -78,30 +103,65 @@
         </div>
 
         <div class="share-link-section">
-          <p class="instruction"
-            style="margin-top: 1rem; margin-bottom: 0.5rem; text-align: center; color: var(--info); font-size: 0.85rem;">
-            Or share this link:
-          </p>
-          <div class="invite-link-container">
+          <div class="share-buttons">
+            <button id="shareLinkBtn" class="action-btn secondary share-icon-btn" type="button"
+              aria-label="Share invite link" title="Share invite link">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true" focusable="false">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"></path>
+              </svg>
+            </button>
+            <button id="qrCodeBtn" class="action-btn secondary share-icon-btn" type="button"
+              aria-label="Show QR code" title="Show QR code">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true" focusable="false">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                <path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3h-3z"></path>
+              </svg>
+            </button>
+            <button id="toggleLinkBtn" class="action-btn secondary share-icon-btn" type="button"
+              aria-label="Show invite link" title="Show invite link" aria-expanded="false">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true" focusable="false">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+            </button>
+          </div>
+          <div id="inviteLinkContainer" class="invite-link-container hidden">
             <div id="inviteLinkDisplay" class="invite-link">
               Link will appear here...
             </div>
-          </div>
-          <div class="share-buttons">
-            <button id="copyLinkBtn" class="action-btn secondary">
+            <button id="copyLinkBtn" class="action-btn secondary copy-link-btn" type="button">
               📋 Copy Link
             </button>
-            <button id="shareLinkBtn" class="action-btn secondary">
-              🔗 Share
-            </button>
+          </div>
+        </div>
+
+        <div id="qrModal" class="emoji-modal hidden">
+          <div class="emoji-modal-content qr-modal-content">
+            <div class="emoji-modal-header">
+              <h2>Scan to join</h2>
+              <button id="closeQrModal" class="close-btn" type="button" aria-label="Close QR code">✕</button>
+            </div>
+            <div class="qr-code-wrap">
+              <canvas id="qrCanvas" width="220" height="220"></canvas>
+              <p id="qrRoomCode" class="qr-room-code"></p>
+            </div>
           </div>
         </div>
 
         <p id="createStatus" class="status-text"></p>
       </div>
-    </div>
 
-    <div class="section">
       <div id="joinModule" class="room-module hidden">
         <div class="code-display">
           <div class="code-container">
@@ -118,15 +178,52 @@
         </div>
         <p id="joinStatus" class="status-text"></p>
       </div>
-      <button id="joinRoomBtn" class="btn btn-primary">Join Game</button>
+    </div>
     </div>
 
-    <div class="section">
-      <button id="offlineBtn" class="btn btn-primary" type="button" onclick="window.location.href='offline.html'">Play Offline (2 Players)</button>
-    </div>
-
-    <div class="section">
-      <button id="computerBtn" class="btn btn-primary" type="button">Play vs Computer</button>
+        <button id="offlineBtn" class="btn btn-primary game-mode-btn" type="button"
+          aria-label="Play Offline (2 Players)" title="Play Offline (2 Players)"
+          onclick="window.location.href='offline.html'">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 61 24" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true" focusable="false">
+            <g transform="translate(3)">
+              <circle cx="7" cy="8" r="3.2"></circle>
+              <path d="M1.5 20.5v-2a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v2"></path>
+            </g>
+            <g transform="translate(25.5)">
+              <rect x="1.3" y="7" width="8.4" height="13.5" rx="2"></rect>
+              <circle cx="5.5" cy="18.2" r="0.65" fill="currentColor" stroke="none"></circle>
+            </g>
+            <g transform="translate(44.2)">
+              <circle cx="7" cy="8" r="3.2"></circle>
+              <path d="M1.5 20.5v-2a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v2"></path>
+            </g>
+          </svg>
+        </button>
+        <button id="computerBtn" class="btn btn-primary game-mode-btn" type="button"
+          aria-label="Play vs Computer" title="Play vs Computer">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 24" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true" focusable="false">
+            <g transform="translate(5.8)">
+              <circle cx="7" cy="8" r="3.2"></circle>
+              <path d="M1.5 20.5v-2a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v2"></path>
+            </g>
+            <text x="33.5" y="16.2" text-anchor="middle" fill="currentColor" stroke="none"
+              style="font-family: inherit; font-size: 10px; font-weight: 700; letter-spacing: 0.5px;">VS</text>
+            <g transform="translate(-4.4)">
+              <path d="M64 7.5V4.2"></path>
+              <circle cx="64" cy="2.8" r="1.2" fill="currentColor" stroke="none"></circle>
+              <rect x="55" y="7.5" width="18" height="13" rx="3"></rect>
+              <path d="M53 14h2"></path>
+              <path d="M73 14h2"></path>
+              <circle cx="60.5" cy="13.5" r="1.2" fill="currentColor" stroke="none"></circle>
+              <circle cx="67.5" cy="13.5" r="1.2" fill="currentColor" stroke="none"></circle>
+              <path d="M60 17.5h8"></path>
+            </g>
+          </svg>
+        </button>
     </div>
 
     <div id="difficultyModal" class="emoji-modal hidden">
@@ -136,9 +233,9 @@
           <button id="closeDifficultyModal" class="close-btn">✕</button>
         </div>
         <div class="difficulty-options">
-          <button class="btn btn-primary difficulty-btn" data-difficulty="easy" type="button">Easy<span>Plays casually</span></button>
-          <button class="btn btn-primary difficulty-btn" data-difficulty="medium" type="button">Medium<span>Blocks and forks</span></button>
-          <button class="btn btn-primary difficulty-btn" data-difficulty="hard" type="button">Hard<span>Plays to win</span></button>
+          <button class="btn btn-primary difficulty-btn" data-difficulty="easy" type="button">Easy</button>
+          <button class="btn btn-primary difficulty-btn" data-difficulty="medium" type="button">Medium</button>
+          <button class="btn btn-primary difficulty-btn" data-difficulty="hard" type="button">Hard</button>
         </div>
       </div>
     </div>
@@ -154,7 +251,7 @@
 
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-  <script type="module" src="multiplayer.js?v=2.4.6"></script>
+  <script type="module" src="multiplayer.js?v=2.4.7"></script>
 
 </body>
 

@@ -72,17 +72,26 @@ document.addEventListener("DOMContentLoaded", () => {
     emojiSection.classList.toggle("hidden", !roomOpen);
   }
 
-  // The full-width online button reveals Create and Join.
-  function showOnlineOptions() {
-    if (onlineOptions) onlineOptions.classList.remove("hidden");
+  // The online button reveals Create and Join, and tapping it again collapses them.
+  function setOnlineOptions(open) {
+    if (onlineOptions) onlineOptions.classList.toggle("hidden", !open);
     if (onlineModeBtn) {
-      onlineModeBtn.classList.add("active");
-      onlineModeBtn.setAttribute("aria-pressed", "true");
+      onlineModeBtn.classList.toggle("active", open);
+      onlineModeBtn.setAttribute("aria-pressed", open ? "true" : "false");
     }
     syncEmojiVisibility();
   }
 
-  if (onlineModeBtn) onlineModeBtn.addEventListener("click", showOnlineOptions);
+  function showOnlineOptions() {
+    setOnlineOptions(true);
+  }
+
+  if (onlineModeBtn) {
+    onlineModeBtn.addEventListener("click", () => {
+      const isOpen = onlineOptions && !onlineOptions.classList.contains("hidden");
+      setOnlineOptions(!isOpen);
+    });
+  }
 
   // Track generated room code
   let generatedRoomCode = null;
@@ -572,10 +581,15 @@ document.addEventListener("DOMContentLoaded", () => {
   // CREATE / JOIN MODULE TOGGLES
   // ============================================
 
-  // Create room toggle UI
+  // Create room toggle UI: tapping again collapses the create panel.
   if (createRoomBtn) {
     createRoomBtn.addEventListener("click", (e) => {
-      if (createModule && !createModule.classList.contains("hidden")) return;
+      if (createModule && !createModule.classList.contains("hidden")) {
+        createModule.classList.add("hidden");
+        syncEmojiVisibility();
+        e.__collapsed = true;
+        return;
+      }
 
       if (createModule) createModule.classList.remove("hidden");
       if (joinModule) joinModule.classList.add("hidden");
@@ -609,7 +623,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // ============================================
 
   if (createRoomBtn) {
-    createRoomBtn.addEventListener("click", async () => {
+    createRoomBtn.addEventListener("click", async (e) => {
+      if (e.__collapsed) return;
       if (createRoomBtn.disabled) return;
 
       const selectedEmoji = emojiDisplay ? emojiDisplay.textContent : "❌";
@@ -665,6 +680,11 @@ document.addEventListener("DOMContentLoaded", () => {
         .then(() => {
           if (roomCodeDisplay) roomCodeDisplay.textContent = code;
           if (inviteLinkDisplay) inviteLinkDisplay.textContent = generateInviteLink(code);
+          // Keep the button tappable so the create panel can collapse again.
+          if (createRoomBtn) {
+            createRoomBtn.disabled = false;
+            createRoomBtn.style.opacity = "1";
+          }
           if (createStatus) {
             createStatus.textContent = `Waiting for opponent... (Player to start: ${firstTurn === "host" ? "You" : "Opponent"})`;
             createStatus.style.color = "var(--warning)";

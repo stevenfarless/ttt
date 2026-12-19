@@ -259,6 +259,10 @@ h1 {
   animation: slideDown 0.3s ease;
 }
 
+.mode-picker .mode-options .section {
+  margin-bottom: 0;
+}
+
 .mode-options.hidden {
   display: none;
 }

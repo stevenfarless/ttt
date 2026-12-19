@@ -232,6 +232,25 @@ h1 {
   flex-direction: column;
 }
 
+.game-mode-options {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.game-mode-btn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 100px;
+}
+
+.game-mode-btn svg {
+  width: 64px;
+  height: 48px;
+}
+
 /* Base button styles */
 .btn {
   width: 100%;

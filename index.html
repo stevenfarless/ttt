@@ -121,12 +121,31 @@
       <button id="joinRoomBtn" class="btn btn-primary">Join Game</button>
     </div>
 
-    <div class="section">
-      <button id="offlineBtn" class="btn btn-primary" type="button" onclick="window.location.href='offline.html'">Play Offline (2 Players)</button>
-    </div>
-
-    <div class="section">
-      <button id="computerBtn" class="btn btn-primary" type="button">Play vs Computer</button>
+    <div class="game-mode-options" role="group" aria-label="Choose game mode">
+      <button id="offlineBtn" class="btn btn-primary game-mode-btn" type="button"
+        aria-label="Play Offline (2 Players)" title="Play Offline (2 Players)"
+        onclick="window.location.href='offline.html'">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" fill="currentColor"
+          aria-hidden="true" focusable="false">
+          <circle cx="18" cy="12" r="6"></circle>
+          <path d="M5 43c0-9 5-15 13-15s13 6 13 15v2H5z"></path>
+          <circle cx="46" cy="12" r="6"></circle>
+          <path d="M33 43c0-9 5-15 13-15s13 6 13 15v2H33z"></path>
+        </svg>
+      </button>
+      <button id="computerBtn" class="btn btn-primary game-mode-btn" type="button"
+        aria-label="Play vs Computer" title="Play vs Computer">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" aria-hidden="true" focusable="false">
+          <g fill="currentColor">
+            <circle cx="15" cy="12" r="6"></circle>
+            <path d="M2 43c0-9 5-15 13-15s13 6 13 15v2H2z"></path>
+          </g>
+          <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+            <rect x="34" y="6" width="27" height="23" rx="2"></rect>
+            <path d="M47.5 29v7m-8 0h16"></path>
+          </g>
+        </svg>
+      </button>
     </div>
 
     <div id="difficultyModal" class="emoji-modal hidden">

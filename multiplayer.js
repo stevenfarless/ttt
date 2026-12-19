@@ -58,6 +58,31 @@ document.addEventListener("DOMContentLoaded", () => {
   const copyLinkBtn = document.getElementById("copyLinkBtn");
   const shareLinkBtn = document.getElementById("shareLinkBtn");
   const inviteLinkDisplay = document.getElementById("inviteLinkDisplay");
+  const emojiSection = document.querySelector(".emoji-section");
+  const onlineModeBtn = document.getElementById("onlineModeBtn");
+  const onlineOptions = document.getElementById("onlineOptions");
+
+  // The emoji picker only matters for online play, so it stays hidden
+  // until the Create or Join room panel is open.
+  function syncEmojiVisibility() {
+    if (!emojiSection) return;
+    const roomOpen =
+      (createModule && !createModule.classList.contains("hidden")) ||
+      (joinModule && !joinModule.classList.contains("hidden"));
+    emojiSection.classList.toggle("hidden", !roomOpen);
+  }
+
+  // The full-width online button reveals Create and Join.
+  function showOnlineOptions() {
+    if (onlineOptions) onlineOptions.classList.remove("hidden");
+    if (onlineModeBtn) {
+      onlineModeBtn.classList.add("active");
+      onlineModeBtn.setAttribute("aria-pressed", "true");
+    }
+    syncEmojiVisibility();
+  }
+
+  if (onlineModeBtn) onlineModeBtn.addEventListener("click", showOnlineOptions);
 
   // Track generated room code
   let generatedRoomCode = null;
@@ -434,6 +459,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if (joinModule) joinModule.classList.remove("hidden");
         if (createModule) createModule.classList.add("hidden");
+        showOnlineOptions();
         if (roomCodeInput) {
           roomCodeInput.value = sanitizedCode;
           roomCodeInput.dispatchEvent(new Event("input"));
@@ -553,6 +579,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (createModule) createModule.classList.remove("hidden");
       if (joinModule) joinModule.classList.add("hidden");
+      syncEmojiVisibility();
 
       if (joinRoomBtn) joinRoomBtn.disabled = false;
       if (joinStatus) joinStatus.textContent = "";
@@ -683,6 +710,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (joinModule && joinModule.classList.contains("hidden")) {
         joinModule.classList.remove("hidden");
         if (createModule) createModule.classList.add("hidden");
+        syncEmojiVisibility();
         if (createRoomBtn) {
           createRoomBtn.disabled = false;
           createRoomBtn.style.opacity = "1";

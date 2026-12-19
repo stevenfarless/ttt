@@ -304,7 +304,8 @@ h1 {
   color: var(--dark);
 }
 
-/* Difficulty picker (Play vs Computer): Easy, Medium and Hard side by side. */
+/* Difficulty picker (Play vs Computer): Easy, Medium and Hard stacked
+   in the middle column so each keeps its width. */
 .difficulty-options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -313,7 +314,24 @@ h1 {
 }
 
 .difficulty-btn {
+  grid-column: 2;
   padding: 14px 8px;
+}
+
+.difficulty-btn[data-difficulty="medium"] {
+  background: var(--warning);
+}
+
+.difficulty-btn[data-difficulty="medium"]:hover {
+  box-shadow: 0 6px 12px rgba(241, 250, 140, 0.3);
+}
+
+.difficulty-btn[data-difficulty="hard"] {
+  background: var(--danger);
+}
+
+.difficulty-btn[data-difficulty="hard"]:hover {
+  box-shadow: 0 6px 12px rgba(255, 85, 85, 0.3);
 }
 
 @media (max-width: 480px) {
